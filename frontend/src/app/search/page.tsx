@@ -4,7 +4,6 @@ import React, { useState, useEffect, Suspense, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useToast } from "@/context/ToastContext";
-import { API_BASE_URL } from "@/lib/api";
 import {
   CATEGORIES,
   getEpisodeAssets,
@@ -31,6 +30,8 @@ import {
   Headphones,
   Flame,
 } from "lucide-react";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
 interface SearchMatch {
   id?: string;
@@ -143,7 +144,7 @@ function SearchArchiveContent() {
   useEffect(() => {
     async function loadStats() {
       try {
-        const res = await fetch(`${API_BASE_URL}/search/stats`, { cache: "no-store" });
+        const res = await fetch(`${API_BASE}/search/stats`, { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           setStats(data);
@@ -234,7 +235,7 @@ function SearchArchiveContent() {
       if (typeFilter !== "all") params.set("content_type", typeFilter);
       params.set("sort", sort);
 
-      const res = await fetch(`${API_BASE_URL}/search?${params.toString()}`);
+      const res = await fetch(`${API_BASE}/search?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         setResults(data);
@@ -392,7 +393,7 @@ function SearchArchiveContent() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search for a topic, guest quote, or question (e.g. 'timestamp grounding', 'monetization')..."
-            className="w-full pl-12 pr-44 py-4 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200/90 dark:border-zinc-800 text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50 hover:border-zinc-300 dark:hover:border-zinc-700 shadow-sm transition-all"
+            className="w-full pl-12 pr-44 py-4 rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200/90 dark:border-zinc-800 text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50 hover:border-zinc-300 dark:hover:border-zinc-700 shadow-sm transition-all"
           />
 
           <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-2">
@@ -468,7 +469,7 @@ function SearchArchiveContent() {
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer self-start sm:self-auto ${
               showFilters || isAnyFilterActive
                 ? "border-brand-500 bg-brand-500/10 text-brand-400 font-semibold"
-                : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#121215] text-zinc-600 dark:text-zinc-400 hover:border-zinc-700"
+                : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#171E35] text-zinc-600 dark:text-zinc-400 hover:border-zinc-700"
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-brand-400" />
@@ -480,7 +481,7 @@ function SearchArchiveContent() {
 
         {/* Collapsible Advanced Filters Panel */}
         {showFilters && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm space-y-4 animate-slide-up">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm space-y-4 animate-slide-up">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800/60">
               <span className="text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-200 flex items-center gap-1.5">
                 <Filter className="w-3.5 h-3.5 text-brand-500" />
@@ -596,7 +597,7 @@ function SearchArchiveContent() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="p-5 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200 dark:border-zinc-800 space-y-3 animate-pulse"
+              className="p-5 rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200 dark:border-zinc-800 space-y-3 animate-pulse"
             >
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-xl bg-zinc-200 dark:bg-zinc-800 shrink-0"></div>
@@ -694,7 +695,7 @@ function SearchArchiveContent() {
                 return (
                   <div
                     key={ep.id}
-                    className="rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 overflow-hidden shadow-sm hover:border-brand-500/60 dark:hover:border-brand-500/60 hover:shadow-lg transition-all duration-300 group flex flex-col justify-between"
+                    className="rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 overflow-hidden shadow-sm hover:border-brand-500/60 dark:hover:border-brand-500/60 hover:shadow-lg transition-all duration-300 group flex flex-col justify-between"
                   >
                     <div>
                       {/* Artwork Banner */}
@@ -704,7 +705,7 @@ function SearchArchiveContent() {
                           alt={ep.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#121215] via-transparent to-black/30" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#171E35] via-transparent to-black/30" />
 
                         {/* Top Badges */}
                         <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
@@ -808,7 +809,7 @@ function SearchArchiveContent() {
                       setQuery(ep.title.replace(/^Ep\s*\d+:\s*/i, ""));
                       executeSearch(ep.title.replace(/^Ep\s*\d+:\s*/i, ""), searchMode, String(ep.id));
                     }}
-                    className="p-3 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 hover:border-brand-500/60 transition-all cursor-pointer group shadow-sm flex flex-col justify-between"
+                    className="p-3 rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 hover:border-brand-500/60 transition-all cursor-pointer group shadow-sm flex flex-col justify-between"
                   >
                     <div className="space-y-2">
                       <div className="relative h-24 w-full rounded-xl overflow-hidden bg-zinc-900">
@@ -840,7 +841,7 @@ function SearchArchiveContent() {
           {/* SECTION D: Popular Search Ideas & Recent Searches */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Popular Topics */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 space-y-3">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                 <Hash className="w-3.5 h-3.5 text-brand-500" />
                 <span>Popular Search Topics</span>
@@ -864,7 +865,7 @@ function SearchArchiveContent() {
             </div>
 
             {/* Recent Searches */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 space-y-3">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-sky-400" />
@@ -916,7 +917,7 @@ function SearchArchiveContent() {
       {hasSearched && !isSearching && (
         <div className="space-y-4">
           {/* Results Summary Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 text-xs">
             <div className="flex items-center gap-2.5">
               <span className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">
                 {filteredResults.length} moments found
@@ -967,7 +968,7 @@ function SearchArchiveContent() {
 
           {/* NO RESULTS FOUND STATE */}
           {filteredResults.length === 0 && (
-            <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 text-center space-y-4 shadow-sm">
+            <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 text-center space-y-4 shadow-sm">
               <div className="w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-850 text-zinc-400 mx-auto flex items-center justify-center">
                 <Search className="w-6 h-6" />
               </div>
@@ -1001,7 +1002,7 @@ function SearchArchiveContent() {
               return (
                 <div
                   key={cardId}
-                  className="p-5 rounded-3xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm hover:border-brand-500/60 dark:hover:border-brand-500/60 hover:shadow-xl transition-all duration-300 group space-y-4"
+                  className="p-5 rounded-3xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm hover:border-brand-500/60 dark:hover:border-brand-500/60 hover:shadow-xl transition-all duration-300 group space-y-4"
                 >
                   {/* Top Bar with Real Artwork, Title, and Speaker Avatar */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1172,7 +1173,7 @@ function SearchArchiveContent() {
               <button
                 type="button"
                 onClick={() => setVisibleCount((prev) => prev + 6)}
-                className="px-5 py-2.5 rounded-xl bg-white dark:bg-[#121215] border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:border-brand-500 hover:text-brand-400 shadow-sm transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-white dark:bg-[#171E35] border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:border-brand-500 hover:text-brand-400 shadow-sm transition-all cursor-pointer"
               >
                 Load More Moments ({filteredResults.length - visibleCount} remaining)
               </button>

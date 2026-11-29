@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useToast } from "@/context/ToastContext";
-import { API_BASE_URL, BACKEND_ORIGIN } from "@/lib/api";
 import {
   Settings,
   User,
@@ -31,6 +30,9 @@ import {
   Sliders,
   Check,
 } from "lucide-react";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+const DOCS_URL = API_BASE.replace(/\/api\/?$/, "/docs");
 
 type SettingsTab =
   | "general"
@@ -60,10 +62,21 @@ export default function SettingsPage() {
   const [weeklyDigest, setWeeklyDigest] = useState(false);
 
   // AI Configuration Settings
+  const [groqKey, setGroqKey] = useState("");
+  const [showGroqKey, setShowGroqKey] = useState(false);
+  const [groqStatus, setGroqStatus] = useState<{
+    configured: boolean;
+    connected: boolean;
+    message: string;
+    text_model?: string;
+    whisper_model?: string;
+  } | null>(null);
+  const [isSavingGroq, setIsSavingGroq] = useState(false);
+
   const [geminiKey, setGeminiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
-  const [model, setModel] = useState("gemini-2.0-flash");
-  const [temperature, setTemperature] = useState(0.4);
+  const [model, setModel] = useState("llama-3.3-70b-versatile");
+  const [temperature, setTemperature] = useState(0.2);
   const [enforceGrounding, setEnforceGrounding] = useState(true);
   const [safetyFilter, setSafetyFilter] = useState(true);
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
@@ -85,7 +98,7 @@ export default function SettingsPage() {
   const checkBackend = async () => {
     setBackendStatus("checking");
     try {
-      const res = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
+      const res = await fetch(`${API_BASE}/health`, { cache: "no-store" });
       if (res.ok) {
         setBackendStatus("online");
       } else {
@@ -96,8 +109,45 @@ export default function SettingsPage() {
     }
   };
 
+  const checkGroqStatus = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/groq/status`);
+      if (res.ok) {
+        const data = await res.json();
+        setGroqStatus(data);
+      }
+    } catch {}
+  };
+
+  const handleSaveGroqKey = async () => {
+    if (!groqKey.trim()) {
+      showToast("Please enter a Groq Cloud API key", "error");
+      return;
+    }
+    setIsSavingGroq(true);
+    try {
+      const res = await fetch(`${API_BASE}/groq/config`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key: groqKey.trim() }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setGroqStatus(data);
+        showToast("Groq API Key saved! LLaMA 3.3 & Whisper Turbo are now active.", "success");
+      } else {
+        showToast("Failed to verify Groq API key", "error");
+      }
+    } catch {
+      showToast("Backend connection error", "error");
+    } finally {
+      setIsSavingGroq(false);
+    }
+  };
+
   useEffect(() => {
     checkBackend();
+    checkGroqStatus();
   }, []);
 
   const handleSave = (e: React.FormEvent) => {
@@ -111,7 +161,7 @@ export default function SettingsPage() {
 
   const handleResetData = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/episodes`, { cache: "no-store" });
+      const res = await fetch(`${API_BASE}/episodes`, { cache: "no-store" });
       if (res.ok) {
         showToast("Sample demo data re-synchronized!", "success");
       } else {
@@ -173,7 +223,7 @@ export default function SettingsPage() {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Left Side Navigation Tabs */}
         <aside className="md:col-span-4 lg:col-span-3 space-y-1">
-          <nav className="bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-2 space-y-1 shadow-sm">
+          <nav className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-2 space-y-1 shadow-sm">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -208,7 +258,7 @@ export default function SettingsPage() {
           </nav>
 
           {/* Quick Backend Status Pill */}
-          <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between text-xs">
+          <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between text-xs">
             <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">FastAPI Server</span>
             {backendStatus === "online" && (
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-500">
@@ -237,7 +287,7 @@ export default function SettingsPage() {
           {activeTab === "general" && (
             <div className="space-y-6 animate-slide-up">
               {/* Profile Information */}
-              <div className="bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
+              <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
                 <div className="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                   <User className="w-4 h-4 text-brand-500" />
                   <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -294,7 +344,7 @@ export default function SettingsPage() {
               </div>
 
               {/* Theme Preference */}
-              <div className="bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
+              <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
                 <div className="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                   <Sun className="w-4 h-4 text-amber-500" />
                   <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -338,7 +388,7 @@ export default function SettingsPage() {
           {/* TAB 2: NOTIFICATIONS */}
           {activeTab === "notifications" && (
             <div className="space-y-6 animate-slide-up">
-              <div className="bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
+              <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
                 <div className="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                   <Bell className="w-4 h-4 text-brand-500" />
                   <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -450,8 +500,125 @@ export default function SettingsPage() {
           {/* TAB 3: AI CONFIGURATION */}
           {activeTab === "ai" && (
             <div className="space-y-6 animate-slide-up">
+              {/* GROQ CLOUD PRIMARY AI PROVIDER CARD */}
+              <div className="bg-white dark:bg-[#171E35] border border-purple-500/30 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-purple-500/50 transition-colors">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-400">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                        <span>Groq Cloud AI (Primary Engine)</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300">
+                          Active Provider
+                        </span>
+                      </h2>
+                      <p className="text-[11px] text-zinc-400">
+                        Powers Whisper Large v3 Turbo (Speech ASR) & LLaMA 3.3 70B (Summaries, RAG Chat, Repurposing)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {groqStatus?.connected ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-[11px] font-semibold border border-emerald-500/20">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Groq Cloud Connected</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 text-[11px] font-semibold border border-amber-500/20">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        <span>{groqStatus?.configured ? "Verifying..." : "Key Needed"}</span>
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={checkGroqStatus}
+                      className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:text-zinc-200 text-xs hover:border-purple-500 transition-colors"
+                      title="Re-check Groq status"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1 flex items-center justify-between">
+                      <span>GROQ_API_KEY (from Groq Console)</span>
+                      <a
+                        href="https://console.groq.com/keys"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[10px] text-purple-400 hover:underline flex items-center gap-0.5"
+                      >
+                        <span>Get Free Key</span>
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+                    </label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <input
+                          type={showGroqKey ? "text" : "password"}
+                          value={groqKey}
+                          onChange={(e) => setGroqKey(e.target.value)}
+                          placeholder="gsk_... (paste your Groq Cloud API key)"
+                          className="w-full px-3 py-2 pr-16 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-purple-500 font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowGroqKey(!showGroqKey)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-purple-400 font-semibold hover:underline"
+                        >
+                          {showGroqKey ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSaveGroqKey}
+                        disabled={isSavingGroq || !groqKey.trim()}
+                        className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-xs font-semibold shadow-sm transition-all shrink-0 flex items-center gap-1.5"
+                      >
+                        {isSavingGroq ? (
+                          <>
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            <span>Verifying...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-3.5 h-3.5" />
+                            <span>Save Key</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {groqStatus?.message && (
+                    <div className="p-3 rounded-xl bg-zinc-100 dark:bg-zinc-900/60 text-[11px] text-zinc-400 font-mono border border-zinc-200/60 dark:border-zinc-800">
+                      {groqStatus.message}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800">
+                      <span className="text-[10px] text-zinc-400 uppercase font-semibold block">Primary Text Model</span>
+                      <span className="font-mono font-bold text-purple-400">llama-3.3-70b-versatile</span>
+                      <p className="text-[10px] text-zinc-500 mt-0.5">Ultra-fast summaries, chapter segmentation, and RAG chat</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800">
+                      <span className="text-[10px] text-zinc-400 uppercase font-semibold block">Primary Audio Model</span>
+                      <span className="font-mono font-bold text-sky-400">whisper-large-v3-turbo</span>
+                      <p className="text-[10px] text-zinc-500 mt-0.5">High-accuracy multilingual speech transcription</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Backend & API Connectivity */}
-              <div className="bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
+              <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
                 <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
                     <Key className="w-4 h-4 text-brand-500" />
@@ -498,7 +665,7 @@ export default function SettingsPage() {
                   <input
                     type="text"
                     readOnly
-                    value={API_BASE_URL}
+                    value={API_BASE}
                     className="w-full px-3 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-700 dark:text-zinc-300"
                   />
                 </div>
@@ -528,7 +695,7 @@ export default function SettingsPage() {
               </div>
 
               {/* Model & Hyperparameters */}
-              <div className="bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
+              <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
                 <div className="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                   <Cpu className="w-4 h-4 text-brand-500" />
                   <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -631,7 +798,7 @@ export default function SettingsPage() {
           {/* TAB 4: CONTENT PREFERENCES */}
           {activeTab === "content" && (
             <div className="space-y-6 animate-slide-up">
-              <div className="bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm hover:border-zinc-700/80 transition-colors">
+              <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm hover:border-zinc-700/80 transition-colors">
                 <div className="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                   <Mic className="w-4 h-4 text-brand-500" />
                   <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -732,7 +899,7 @@ export default function SettingsPage() {
           {/* TAB 5: PRIVACY & STORAGE */}
           {activeTab === "privacy" && (
             <div className="space-y-6 animate-slide-up">
-              <div className="bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm hover:border-zinc-700/80 transition-colors">
+              <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm hover:border-zinc-700/80 transition-colors">
                 <div className="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                   <HardDrive className="w-4 h-4 text-brand-500" />
                   <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -828,10 +995,10 @@ export default function SettingsPage() {
               {/* Quick Links */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <a
-                  href={`${BACKEND_ORIGIN}/docs`}
+                  href={DOCS_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-4 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 hover:border-brand-500 transition-all flex items-start justify-between shadow-sm group"
+                  className="p-4 rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 hover:border-brand-500 transition-all flex items-start justify-between shadow-sm group"
                 >
                   <div className="space-y-1">
                     <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
@@ -845,7 +1012,7 @@ export default function SettingsPage() {
                   <ExternalLink className="w-4 h-4 text-zinc-400 group-hover:text-brand-500 group-hover:translate-x-0.5 transition-all" />
                 </a>
 
-                <div className="p-4 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 flex items-start justify-between shadow-sm">
+                <div className="p-4 rounded-2xl bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 flex items-start justify-between shadow-sm">
                   <div className="space-y-1">
                     <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
                       <Bot className="w-4 h-4 text-sky-500" />
@@ -859,7 +1026,7 @@ export default function SettingsPage() {
               </div>
 
               {/* Project & Viva Information */}
-              <div className="bg-white dark:bg-[#121215] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
+              <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm hover:border-zinc-700/80 transition-colors">
                 <div className="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                   <Info className="w-4 h-4 text-brand-500" />
                   <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">

@@ -27,8 +27,8 @@ import {
   MOCK_PODCAST_INSIGHTS
 } from "./mockData";
 
-// ARCHITECTURE RULE: Central flag to switch between mock data and real FastAPI backend
-export const USE_MOCK = true;
+// ARCHITECTURE RULE: Prefer live FastAPI backend; gracefully fall back to mock data if offline
+export const USE_MOCK = false;
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 export const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
@@ -97,11 +97,17 @@ export async function fetchStats(): Promise<Stats> {
     return MOCK_STATS;
   }
 
-  const res = await fetch(`${BASE_URL}/dashboard/stats`, {
-    headers: { ...getAuthHeader() },
-  });
-  if (!res.ok) throw new Error("Failed to fetch dashboard stats");
-  return res.json();
+  try {
+    const res = await fetch(`${BASE_URL}/dashboard/stats`, {
+      headers: { ...getAuthHeader() },
+    });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch (err) {
+    console.warn("[API] fetchStats fallback to default data:", err);
+  }
+  return MOCK_STATS;
 }
 
 export async function fetchWeeklyStats(): Promise<WeeklyProcessingStat[]> {
@@ -110,11 +116,18 @@ export async function fetchWeeklyStats(): Promise<WeeklyProcessingStat[]> {
     return MOCK_WEEKLY_STATS;
   }
 
-  const res = await fetch(`${BASE_URL}/analytics/weekly`, {
-    headers: { ...getAuthHeader() },
-  });
-  if (!res.ok) throw new Error("Failed to fetch weekly stats");
-  return res.json();
+  try {
+    const res = await fetch(`${BASE_URL}/analytics/weekly`, {
+      headers: { ...getAuthHeader() },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) return data;
+    }
+  } catch (err) {
+    console.warn("[API] fetchWeeklyStats fallback to default data:", err);
+  }
+  return MOCK_WEEKLY_STATS;
 }
 
 export async function fetchAgentStatuses(): Promise<AgentStatus[]> {
@@ -123,11 +136,18 @@ export async function fetchAgentStatuses(): Promise<AgentStatus[]> {
     return MOCK_AGENTS;
   }
 
-  const res = await fetch(`${BASE_URL}/agents/status`, {
-    headers: { ...getAuthHeader() },
-  });
-  if (!res.ok) throw new Error("Failed to fetch agent statuses");
-  return res.json();
+  try {
+    const res = await fetch(`${BASE_URL}/agents/status`, {
+      headers: { ...getAuthHeader() },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) return data;
+    }
+  } catch (err) {
+    console.warn("[API] fetchAgentStatuses fallback to default data:", err);
+  }
+  return MOCK_AGENTS;
 }
 
 // -------------------------------------------------------------
@@ -139,11 +159,18 @@ export async function fetchEpisodes(): Promise<Episode[]> {
     return [...MOCK_EPISODES];
   }
 
-  const res = await fetch(`${BASE_URL}/episodes`, {
-    headers: { ...getAuthHeader() },
-  });
-  if (!res.ok) throw new Error("Failed to fetch episodes");
-  return res.json();
+  try {
+    const res = await fetch(`${BASE_URL}/episodes`, {
+      headers: { ...getAuthHeader() },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) return data;
+    }
+  } catch (err) {
+    console.warn("[API] fetchEpisodes fallback to default data:", err);
+  }
+  return [...MOCK_EPISODES];
 }
 
 /**
@@ -240,23 +267,25 @@ export async function fetchTranscript(episodeId: string): Promise<Transcript | n
 // Clips & Content API
 // -------------------------------------------------------------
 export async function fetchClips(episodeId?: string): Promise<Clip[]> {
-  if (USE_MOCK) {
-    await new Promise((r) => setTimeout(r, 250));
-    if (episodeId) {
-      const clips = MOCK_CLIPS.filter((c) => c.episode_id === episodeId);
-      if (clips.length > 0) return clips;
-      // Synthesize clips for new or other episodes so demo is rich
-      return MOCK_CLIPS.map((c) => ({ ...c, episode_id: episodeId }));
+  try {
+    const url = episodeId 
+      ? `${BASE_URL}/episodes/${episodeId}/clips` 
+      : `${BASE_URL}/clips`;
+    const res = await fetch(url, { headers: { ...getAuthHeader() } });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) return data;
     }
-    return MOCK_CLIPS;
+  } catch {
+    // fallback gracefully
   }
 
-  const url = episodeId 
-    ? `${BASE_URL}/episodes/${episodeId}/clips` 
-    : `${BASE_URL}/clips`;
-  const res = await fetch(url, { headers: { ...getAuthHeader() } });
-  if (!res.ok) throw new Error("Failed to fetch clips");
-  return res.json();
+  if (episodeId) {
+    const clips = MOCK_CLIPS.filter((c) => c.episode_id === episodeId);
+    if (clips.length > 0) return clips;
+    return MOCK_CLIPS.map((c) => ({ ...c, episode_id: episodeId }));
+  }
+  return MOCK_CLIPS;
 }
 
 export async function fetchGeneratedContent(episodeId: string): Promise<GeneratedContent[]> {
@@ -358,18 +387,21 @@ export async function fetchNotifications(): Promise<NotificationItem[]> {
 // -------------------------------------------------------------
 // Podcast Insights API (Phase 2 Core Intelligence)
 // -------------------------------------------------------------
-export async function fetchPodcastInsights(episodeId: string = "ep_01"): Promise<PodcastInsights> {
+export async function fetchPodcastInsights(
+  episodeId: string = "ep_01",
+  language: string = "en"
+): Promise<PodcastInsights> {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 250));
     if (MOCK_PODCAST_INSIGHTS[episodeId]) {
       return MOCK_PODCAST_INSIGHTS[episodeId];
     }
-    // Return ep_01 insights mapped to the requested episode
     const fallback = { ...MOCK_PODCAST_INSIGHTS.ep_01, episode_id: episodeId };
     return fallback;
   }
 
-  const res = await fetch(`${BASE_URL}/episodes/${episodeId}/insights`, {
+  const cleanEpId = episodeId.replace("ep_", "");
+  const res = await fetch(`${BASE_URL}/episodes/${cleanEpId}/insights?language=${encodeURIComponent(language)}`, {
     headers: { ...getAuthHeader() },
   });
   if (!res.ok) {
@@ -442,3 +474,279 @@ export async function chatSocialVideo(
   }
   return res.json();
 }
+
+export async function uploadSocialVideoFile(
+  file: File,
+  title?: string
+): Promise<SocialVideoAnalysis> {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (title) formData.append("title", title);
+
+  const res = await fetch(`${BASE_URL}/social-video/upload`, {
+    method: "POST",
+    headers: { ...getAuthHeader() },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to upload and analyze social video");
+  }
+  return res.json();
+}
+
+export async function fetchExportedClips(): Promise<{
+  filename: string;
+  download_url: string;
+  size_bytes: number;
+  created_at: string;
+}[]> {
+  try {
+    const res = await fetch(`${BASE_URL}/exports`, {
+      headers: { ...getAuthHeader() },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return data.exports || [];
+    }
+  } catch {
+    // offline fallback
+  }
+  return [];
+}
+
+// -------------------------------------------------------------
+// Strategy & Content Quality Reviewer API
+// -------------------------------------------------------------
+export interface StrategyRecommendation {
+  format: string;
+  topic: string;
+  reason: string;
+  target_audience: string;
+  suggested_hook: string;
+  key_message: string;
+  content_potential: string;
+  suggested_timestamps?: string;
+}
+
+export interface StrategyResponse {
+  episode_id: number;
+  episode_title: string;
+  total_recommendations: number;
+  recommendations: StrategyRecommendation[];
+}
+
+export async function fetchEpisodeStrategy(episodeId: string | number): Promise<StrategyResponse> {
+  const cleanId = String(episodeId).replace("ep_", "");
+  const res = await fetch(`${BASE_URL}/episodes/${cleanId}/strategy`, {
+    headers: { ...getAuthHeader() },
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch repurposing strategy");
+  }
+  return res.json();
+}
+
+export interface ContentAuditResult {
+  hook_strength: number;
+  readability: number;
+  platform_suitability: number;
+  overall_score: number;
+  strengths: string[];
+  weaknesses: string[];
+  recommended_improvements: string[];
+}
+
+export async function auditContentQuality(text: string, formatType: string = "social"): Promise<ContentAuditResult> {
+  const res = await fetch(`${BASE_URL}/content/audit-quality`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeader() },
+    body: JSON.stringify({ text, format_type: formatType }),
+  });
+  if (!res.ok) {
+    throw new Error("Failed to audit content quality");
+  }
+  return res.json();
+}
+
+export interface ContentRefineResult {
+  refined_text: string;
+  action_applied: string;
+  improvements_made: string[];
+}
+
+export async function refineContentApi(
+  text: string,
+  action: "make_shorter" | "make_longer" | "make_engaging" | "improve_hook" | "professional_polish" | "apply_improvements",
+  formatType: string = "social"
+): Promise<ContentRefineResult> {
+  const res = await fetch(`${BASE_URL}/content/refine`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeader() },
+    body: JSON.stringify({ text, action, format_type: formatType }),
+  });
+  if (!res.ok) {
+    throw new Error("Failed to refine content");
+  }
+  return res.json();
+}
+
+// -------------------------------------------------------------
+// Episode Intelligence & Listen Mode APIs
+// -------------------------------------------------------------
+export interface ConversationalOverview {
+  episode_id: number;
+  episode_title: string;
+  conversational_script: string;
+  what_episode_is_about: string;
+  topics_discussed: string[];
+  speaker_explanations: string[];
+  important_arguments: string[];
+  examples_and_stories: string[];
+  key_insights: string[];
+  conclusions: string;
+  most_useful_takeaway: string;
+  estimated_listen_duration_seconds: number;
+}
+
+export async function fetchConversationalOverview(episodeId: string | number): Promise<ConversationalOverview> {
+  const cleanId = String(episodeId).replace("ep_", "");
+  const res = await fetch(`${BASE_URL}/episodes/${cleanId}/conversational-overview`, {
+    headers: { ...getAuthHeader() },
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch conversational overview");
+  }
+  return res.json();
+}
+
+export interface PodcastBrief {
+  episode_id: number;
+  episode_title: string;
+  main_topic: string;
+  short_summary: string;
+  key_takeaways: string[];
+  topics_discussed: string[];
+  actionable_insights: string[];
+  important_timestamps: { timestamp: string; topic: string }[];
+  key_quotes: { speaker: string; quote: string; timestamp: string }[];
+  mentioned_tools_and_resources: string[];
+  conclusion: string;
+}
+
+export async function fetchPodcastBrief(episodeId: string | number): Promise<PodcastBrief> {
+  const cleanId = String(episodeId).replace("ep_", "");
+  const res = await fetch(`${BASE_URL}/episodes/${cleanId}/brief`, {
+    headers: { ...getAuthHeader() },
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch podcast brief");
+  }
+  return res.json();
+}
+
+export interface AudienceModeData {
+  episode_id: number;
+  mode: string;
+  title: string;
+  explanation: string;
+  key_concepts: string[];
+  practical_implication: string;
+}
+
+export async function fetchAudienceMode(episodeId: string | number, mode: string = "beginner"): Promise<AudienceModeData> {
+  const cleanId = String(episodeId).replace("ep_", "");
+  const res = await fetch(`${BASE_URL}/episodes/${cleanId}/audience-mode?mode=${encodeURIComponent(mode)}`, {
+    headers: { ...getAuthHeader() },
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch audience mode data");
+  }
+  return res.json();
+}
+
+export interface VocabularyTerm {
+  term: string;
+  simple_meaning: string;
+  contextual_explanation: string;
+  example: string;
+  timestamp?: string;
+  start_seconds?: number;
+}
+
+export interface VocabularyData {
+  episode_id: number;
+  total_terms: number;
+  terms: VocabularyTerm[];
+}
+
+export async function fetchPodcastVocabulary(episodeId: string | number): Promise<VocabularyData> {
+  const cleanId = String(episodeId).replace("ep_", "");
+  const res = await fetch(`${BASE_URL}/episodes/${cleanId}/vocabulary`, {
+    headers: { ...getAuthHeader() },
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch podcast vocabulary");
+  }
+  return res.json();
+}
+
+export interface TimelineSegment {
+  category: string;
+  title: string;
+  timestamp: string;
+  start_seconds: number;
+  end_seconds: number;
+  short_explanation: string;
+}
+
+export interface TimelineData {
+  episode_id: number;
+  segments: TimelineSegment[];
+}
+
+export async function fetchSmartTimeline(episodeId: string | number): Promise<TimelineData> {
+  const cleanId = String(episodeId).replace("ep_", "");
+  const res = await fetch(`${BASE_URL}/episodes/${cleanId}/timeline`, {
+    headers: { ...getAuthHeader() },
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch smart timeline");
+  }
+  return res.json();
+}
+
+// -------------------------------------------------------------
+// ElevenLabs Premium TTS API
+// -------------------------------------------------------------
+export interface SynthesizeResponse {
+  status: "success" | "fallback" | "error";
+  audio_url?: string;
+  cache_key?: string;
+  duration_estimated_seconds: number;
+  voice_used?: string;
+  model_used?: string;
+  engine: "elevenlabs" | "browser_fallback";
+  is_cached?: boolean;
+  message?: string;
+  cleaned_text: string;
+}
+
+export async function synthesizeSpeech(
+  text: string,
+  voiceId?: string,
+  modelId?: string
+): Promise<SynthesizeResponse> {
+  const res = await fetch(`${BASE_URL}/tts/synthesize`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeader() },
+    body: JSON.stringify({ text, voice_id: voiceId, model_id: modelId }),
+  });
+  if (!res.ok) {
+    throw new Error("TTS request failed");
+  }
+  return res.json();
+}
+
+
+
