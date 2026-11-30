@@ -14,25 +14,69 @@ import {
   Clock,
   X,
   ExternalLink,
+  Mic,
+  Laptop,
+  Headphones,
+  Radio,
 } from "lucide-react";
 
 interface HighlightClipsCarouselProps {
   clips: Clip[];
 }
 
-const CLIP_THUMBNAILS = [
-  "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=300&auto=format&fit=crop&q=80", // mic purple glow
-  "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=300&auto=format&fit=crop&q=80", // laptop studio
-  "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&auto=format&fit=crop&q=80", // headphones
-  "https://images.unsplash.com/photo-1589903102059-24142e28945e?w=300&auto=format&fit=crop&q=80", // condenser mic
-];
+// 4 distinct high-end vector thumbnails matching the screenshot
+function ClipThumbnail({ index }: { index: number }) {
+  const mod = index % 4;
+
+  if (mod === 0) {
+    return (
+      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-[#1e1035] via-[#2d1b69] to-[#0f0c29] border border-purple-500/30 flex items-center justify-center relative shadow-inner">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(167,139,250,0.35)_0%,transparent_70%)]" />
+        <div className="relative p-2 rounded-lg bg-purple-900/50 border border-purple-400/30 shadow-[0_0_15px_rgba(167,139,250,0.5)]">
+          <Mic className="w-6 h-6 sm:w-7 sm:h-7 text-[#C4B5FD]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (mod === 1) {
+    return (
+      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#1e1b4b] border border-indigo-500/30 flex items-center justify-center relative shadow-inner">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(129,140,248,0.3)_0%,transparent_70%)]" />
+        <div className="relative p-2 rounded-lg bg-indigo-900/50 border border-indigo-400/30 shadow-[0_0_15px_rgba(129,140,248,0.5)]">
+          <Laptop className="w-6 h-6 sm:w-7 sm:h-7 text-[#A5B4FC]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (mod === 2) {
+    return (
+      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-[#042f2e] via-[#0f2e3d] to-[#0b1020] border border-cyan-500/30 flex items-center justify-center relative shadow-inner">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(56,205,232,0.35)_0%,transparent_70%)]" />
+        <div className="relative p-2 rounded-lg bg-cyan-950/60 border border-cyan-400/30 shadow-[0_0_15px_rgba(56,205,232,0.5)]">
+          <Headphones className="w-6 h-6 sm:w-7 sm:h-7 text-[#67E8F9]" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-[#2e1065] via-[#4c1d95] to-[#140b2a] border border-pink-500/30 flex items-center justify-center relative shadow-inner">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(244,114,182,0.35)_0%,transparent_70%)]" />
+      <div className="relative p-2 rounded-lg bg-pink-950/60 border border-pink-400/30 shadow-[0_0_15px_rgba(244,114,182,0.5)]">
+        <Radio className="w-6 h-6 sm:w-7 sm:h-7 text-[#F472B6]" />
+      </div>
+    </div>
+  );
+}
 
 export function HighlightClipsCarousel({ clips }: HighlightClipsCarouselProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
-      const scrollAmount = direction === "left" ? -340 : 340;
+      const scrollAmount = direction === "left" ? -580 : 580;
       scrollContainerRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
   };
@@ -78,13 +122,12 @@ export function HighlightClipsCarousel({ clips }: HighlightClipsCarouselProps) {
           <ChevronLeft className="w-4 h-4" />
         </button>
 
-        {/* Scrollable Cards Grid / Row */}
+        {/* Scrollable Cards Grid: Fixed Width Cards (No Squishing!) */}
         <div
           ref={scrollContainerRef}
           className="flex-1 overflow-x-auto scrollbar-none scroll-smooth flex items-stretch gap-4 py-1"
         >
           {displayClips.map((clip, index) => {
-            const thumbnail = CLIP_THUMBNAILS[index % CLIP_THUMBNAILS.length];
             const viralScore = clip.viral_score ?? (94 - index);
             const isApproved = clip.status === "approved";
             const isRejected = clip.status === "rejected";
@@ -94,18 +137,11 @@ export function HighlightClipsCarousel({ clips }: HighlightClipsCarouselProps) {
             return (
               <div
                 key={clip.id || index}
-                className="min-w-[260px] sm:min-w-[280px] lg:min-w-0 lg:flex-1 bg-[#151D32] hover:bg-[#1C2542] border border-white/[0.08] hover:border-[#8B5CF6]/40 rounded-2xl p-4 flex flex-col justify-between space-y-3.5 transition-all duration-200 shadow-md group"
+                className="w-[270px] sm:w-[285px] shrink-0 bg-[#151D32] hover:bg-[#1C2542] border border-white/[0.08] hover:border-[#8B5CF6]/40 rounded-2xl p-4 flex flex-col justify-between space-y-3.5 transition-all duration-200 shadow-md group"
               >
                 {/* Top Section: Thumbnail + Info */}
                 <div className="flex items-start gap-3">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-[#0B1020] relative">
-                    <img
-                      src={thumbnail}
-                      alt={clip.title || "Clip Thumbnail"}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                  </div>
+                  <ClipThumbnail index={index} />
 
                   <div className="flex-1 min-w-0 space-y-1">
                     {/* Viral Score Badge */}

@@ -8,9 +8,6 @@ import {
   Scissors,
   FileText,
   Network,
-  Radio,
-  Clock,
-  Sparkles,
 } from "lucide-react";
 
 interface PipelineCardProps {
@@ -80,22 +77,23 @@ export function PipelineCard({ agents }: PipelineCardProps) {
     switch (status) {
       case "running":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/20 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse" />
             <span>Running</span>
           </span>
         );
       case "processing":
       case "transcribing":
+      case "waiting":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#38CDE8]/10 text-[#38CDE8] border border-[#38CDE8]/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#38CDE8]/10 text-[#38CDE8] border border-[#38CDE8]/20 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-[#38CDE8] animate-pulse" />
             <span>Processing</span>
           </span>
         );
       case "failed":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#FB7185]/10 text-[#FB7185] border border-[#FB7185]/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FB7185]/10 text-[#FB7185] border border-[#FB7185]/20 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-[#FB7185]" />
             <span>Failed</span>
           </span>
@@ -104,7 +102,7 @@ export function PipelineCard({ agents }: PipelineCardProps) {
       case "ready":
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#A78BFA]/10 text-[#A78BFA] border border-[#A78BFA]/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#A78BFA]/10 text-[#A78BFA] border border-[#A78BFA]/20 whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-[#A78BFA]" />
             <span>Ready</span>
           </span>
@@ -154,17 +152,15 @@ export function PipelineCard({ agents }: PipelineCardProps) {
               href="/review"
               className="bg-[#151D32] hover:bg-[#1C2542] border border-white/[0.08] hover:border-[#8B5CF6]/40 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4 transition-all duration-200 shadow-md group cursor-pointer"
             >
-              {/* Agent Top: Icon + Name + Badge */}
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-[#201A45] border border-[#6D28D9]/40 text-[#A78BFA] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              {/* Agent Top: Icon + Name + Badge without awkward truncation */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#201A45] border border-[#6D28D9]/40 text-[#A78BFA] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                     {agent.icon}
                   </div>
-                  <div className="min-w-0">
-                    <h4 className="text-sm font-bold text-[#F1F5F9] truncate group-hover:text-[#A78BFA] transition-colors">
-                      {agent.name}
-                    </h4>
-                  </div>
+                  <h4 className="text-xs sm:text-sm font-bold text-[#F1F5F9] group-hover:text-[#A78BFA] transition-colors leading-snug">
+                    {agent.name}
+                  </h4>
                 </div>
 
                 <div className="shrink-0">

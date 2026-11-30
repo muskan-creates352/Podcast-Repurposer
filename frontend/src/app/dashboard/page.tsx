@@ -170,16 +170,7 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Section 1: Recently Generated Highlight Clips (Full-Width Modern Carousel) */}
-      <HighlightClipsCarousel clips={displayClips} />
-
-      {/* Section 2: LangGraph Multi-Agent Pipeline (Full-Width 3-Agent Grid) */}
-      <PipelineCard agents={displayAgents} />
-
-      {/* Section 3: Recent Repurposed Podcasts & Videos (Full-Width Table) */}
-      <EpisodeTable episodes={displayEpisodes} />
-
-      {/* Analytics & Live Activity Overview */}
+      {/* Episodes Processed Per Week & Recent Activity Timeline (Placed UPAR) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7">
           <WeeklyChart data={displayWeeklyStats} />
@@ -251,6 +242,15 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Section 1: Recently Generated Highlight Clips (Full-Width Modern Carousel) */}
+      <HighlightClipsCarousel clips={displayClips} />
+
+      {/* Section 2: LangGraph Multi-Agent Pipeline (Full-Width 3-Agent Grid) */}
+      <PipelineCard agents={displayAgents} />
+
+      {/* Section 3: Recent Repurposed Podcasts & Videos (Full-Width Table) */}
+      <EpisodeTable episodes={displayEpisodes} />
     </div>
   );
 }

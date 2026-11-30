@@ -3,22 +3,22 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { Episode } from "@/types";
 import { formatDate, formatDurationDisplay } from "@/lib/utils";
-import { triggerEpisodeProcessing } from "@/lib/api";
-import { useToast } from "@/context/ToastContext";
 import {
   Play,
   ArrowRight,
   Search,
   X,
   RotateCw,
-  Sparkles,
   Loader2,
   CheckCircle2,
   Clock,
   Plus,
+  Video,
+  Headphones,
+  Activity,
+  Mic,
 } from "lucide-react";
 
 interface EpisodeTableProps {
@@ -26,39 +26,52 @@ interface EpisodeTableProps {
   onOpenReview?: (id: string) => void;
 }
 
-const EPISODE_THUMBNAILS = [
-  "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=200&auto=format&fit=crop&q=80", // Mic studio
-  "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=200&auto=format&fit=crop&q=80", // Headphones
-  "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&auto=format&fit=crop&q=80", // Audio waveform
-  "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=200&auto=format&fit=crop&q=80", // Laptop
-];
+// 4 reliable vector thumbnails matching the screenshot
+function EpisodeThumbnail({ index }: { index: number }) {
+  const mod = index % 4;
+
+  if (mod === 0) {
+    return (
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-[#1e1035] via-[#2d1b69] to-[#0f0c29] border border-purple-500/30 flex items-center justify-center relative shadow-inner">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(167,139,250,0.3)_0%,transparent_70%)]" />
+        <Video className="w-5 h-5 text-[#C4B5FD] relative z-10" />
+      </div>
+    );
+  }
+
+  if (mod === 1) {
+    return (
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#1e1b4b] border border-indigo-500/30 flex items-center justify-center relative shadow-inner">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(129,140,248,0.3)_0%,transparent_70%)]" />
+        <Headphones className="w-5 h-5 text-[#A5B4FC] relative z-10" />
+      </div>
+    );
+  }
+
+  if (mod === 2) {
+    return (
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-[#042f2e] via-[#0f2e3d] to-[#0b1020] border border-cyan-500/30 flex items-center justify-center relative shadow-inner">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(56,205,232,0.3)_0%,transparent_70%)]" />
+        <Activity className="w-5 h-5 text-[#67E8F9] relative z-10" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-[#2e1065] via-[#4c1d95] to-[#140b2a] border border-pink-500/30 flex items-center justify-center relative shadow-inner">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(244,114,182,0.3)_0%,transparent_70%)]" />
+      <Mic className="w-5 h-5 text-[#F472B6] relative z-10" />
+    </div>
+  );
+}
 
 export function EpisodeTable({ episodes }: EpisodeTableProps) {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const { showToast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
-  const [processingId, setProcessingId] = useState<string | null>(null);
 
   const filteredEpisodes = episodes.filter((ep) =>
     ep.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
-  const handleRunPipeline = async (ep: Episode) => {
-    setProcessingId(String(ep.id));
-    try {
-      await triggerEpisodeProcessing(ep.id);
-      showToast(`Started AI Repurposing pipeline for "${ep.title}"!`, "success");
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ["episodes"] });
-        queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
-        setProcessingId(null);
-      }, 1800);
-    } catch {
-      showToast("Failed to start processing pipeline", "error");
-      setProcessingId(null);
-    }
-  };
 
   const renderStatus = (status: string) => {
     switch (status) {
@@ -145,22 +158,22 @@ export function EpisodeTable({ episodes }: EpisodeTableProps) {
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table with proper min-width so actions column never clips */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[800px] text-left text-xs">
           <thead>
             <tr className="border-b border-white/[0.08] text-[#A1AEC4] text-[11px] font-bold tracking-wider uppercase">
-              <th className="pb-3 pr-4 font-semibold">
+              <th className="pb-3 pr-4 font-semibold w-auto">
                 <span className="flex items-center gap-1">
                   <Plus className="w-3 h-3 text-[#A78BFA]" />
                   <span>Recent Episodes</span>
                 </span>
               </th>
-              <th className="pb-3 px-4 font-semibold">Status</th>
-              <th className="pb-3 px-4 font-semibold">Duration</th>
-              <th className="pb-3 px-4 font-semibold">Processing Progress</th>
-              <th className="pb-3 px-4 font-semibold">Created Date</th>
-              <th className="pb-3 pl-4 text-right font-semibold">Actions</th>
+              <th className="pb-3 px-4 font-semibold w-40">Status</th>
+              <th className="pb-3 px-4 font-semibold w-24">Duration</th>
+              <th className="pb-3 px-4 font-semibold w-48">Processing Progress</th>
+              <th className="pb-3 px-4 font-semibold w-32">Created Date</th>
+              <th className="pb-3 pl-4 text-right font-semibold w-44">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/[0.05]">
@@ -172,7 +185,6 @@ export function EpisodeTable({ episodes }: EpisodeTableProps) {
               </tr>
             ) : (
               filteredEpisodes.map((episode, idx) => {
-                const thumbnail = EPISODE_THUMBNAILS[idx % EPISODE_THUMBNAILS.length];
                 const isComplete = episode.progress === 100;
 
                 return (
@@ -184,14 +196,7 @@ export function EpisodeTable({ episodes }: EpisodeTableProps) {
                     {/* Recent Episode (Thumbnail + Title) */}
                     <td className="py-3.5 pr-4 max-w-xs">
                       <div className="flex items-center gap-3">
-                        <div className="w-11 h-9 rounded-lg overflow-hidden bg-[#0B1020] border border-white/10 shrink-0">
-                          <img
-                            src={thumbnail}
-                            alt={episode.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                            loading="lazy"
-                          />
-                        </div>
+                        <EpisodeThumbnail index={idx} />
                         <span className="font-semibold text-sm text-[#F1F5F9] group-hover:text-[#A78BFA] transition-colors truncate">
                           {episode.title}
                         </span>
@@ -232,7 +237,7 @@ export function EpisodeTable({ episodes }: EpisodeTableProps) {
                       {formatDate(episode.created_at)}
                     </td>
 
-                    {/* Action Buttons */}
+                    {/* Action Buttons: Studio AND Review both fully visible */}
                     <td
                       className="py-3.5 pl-4 text-right whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}
