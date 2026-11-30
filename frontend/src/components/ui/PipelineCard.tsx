@@ -1,103 +1,194 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { AgentStatus } from "@/types";
-import { Mic, Scissors, FileText, Activity, Zap, ShieldCheck, ChevronRight } from "lucide-react";
+import {
+  Activity,
+  Scissors,
+  FileText,
+  Network,
+  Radio,
+  Clock,
+  Sparkles,
+} from "lucide-react";
 
 interface PipelineCardProps {
   agents: AgentStatus[];
 }
 
 export function PipelineCard({ agents }: PipelineCardProps) {
-  const getAgentIcon = (id: string) => {
-    switch (id) {
-      case "agent_asr":
-        return <Mic className="w-4 h-4 text-amber-500" />;
-      case "agent_highlight":
-        return <Scissors className="w-4 h-4 text-brand-500" />;
-      case "agent_content":
-        return <FileText className="w-4 h-4 text-sky-500" />;
-      case "agent_explain":
-        return <ShieldCheck className="w-4 h-4 text-emerald-500" />;
+  // Map or match existing agents
+  const transcriptionAgent =
+    agents.find((a) => a.id === "agent_asr" || a.name.toLowerCase().includes("transcription")) ||
+    agents[0] || {
+      id: "agent_asr",
+      name: "Transcription Engine",
+      description: "Transcribing Ep 104: Prompt Engineering...",
+      status: "running",
+      latency: "1.2s avg",
+    };
+
+  const highlightAgent =
+    agents.find((a) => a.id === "agent_highlight" || a.name.toLowerCase().includes("highlight") || a.name.toLowerCase().includes("clip")) ||
+    agents[1] || {
+      id: "agent_highlight",
+      name: "Highlight / Clip Agent",
+      description: "Extracted 3 viral clips with verified justification",
+      status: "processing",
+      latency: "2.4s avg",
+    };
+
+  const contentAgent =
+    agents.find((a) => a.id === "agent_content" || a.name.toLowerCase().includes("content")) ||
+    agents[2] || {
+      id: "agent_content",
+      name: "Multi-Format Content Agent",
+      description: "Drafted 3 formats (Blog, Social, Show Notes)",
+      status: "completed",
+      latency: "3.1s avg",
+    };
+
+  const pipelineAgents = [
+    {
+      ...transcriptionAgent,
+      icon: <Activity className="w-5 h-5 text-[#A78BFA]" />,
+      defaultDesc: "Transcribing Ep 104: Prompt Engineering...",
+      progressClass: "from-[#8B5CF6] to-[#38CDE8]",
+      defaultLatency: "1.2s avg",
+      defaultStatus: "running" as const,
+    },
+    {
+      ...highlightAgent,
+      icon: <Scissors className="w-5 h-5 text-[#A78BFA]" />,
+      defaultDesc: "Extracted 3 viral clips with verified justification",
+      progressClass: "from-[#38CDE8] to-[#3B82F6]",
+      defaultLatency: "2.4s avg",
+      defaultStatus: "processing" as const,
+    },
+    {
+      ...contentAgent,
+      icon: <FileText className="w-5 h-5 text-[#A78BFA]" />,
+      defaultDesc: "Drafted 3 formats (Blog, Social, Show Notes)",
+      progressClass: "from-[#8B5CF6] to-[#6366F1]",
+      defaultLatency: "3.1s avg",
+      defaultStatus: "completed" as const,
+    },
+  ];
+
+  const renderStatusBadge = (status: string) => {
+    switch (status) {
+      case "running":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse" />
+            <span>Running</span>
+          </span>
+        );
+      case "processing":
+      case "transcribing":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#38CDE8]/10 text-[#38CDE8] border border-[#38CDE8]/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#38CDE8] animate-pulse" />
+            <span>Processing</span>
+          </span>
+        );
+      case "failed":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#FB7185]/10 text-[#FB7185] border border-[#FB7185]/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FB7185]" />
+            <span>Failed</span>
+          </span>
+        );
+      case "completed":
+      case "ready":
       default:
-        return <Zap className="w-4 h-4 text-zinc-400" />;
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#A78BFA]/10 text-[#A78BFA] border border-[#A78BFA]/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#A78BFA]" />
+            <span>Ready</span>
+          </span>
+        );
     }
   };
 
   return (
-    <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 shadow-sm hover:border-zinc-700/80 transition-all duration-200">
-      <div className="flex items-center justify-between pb-4 border-b border-zinc-100 dark:border-zinc-800/60">
-        <div className="flex items-center gap-2">
-          <div className="p-2 rounded-lg bg-brand-500/10 text-brand-500">
-            <Activity className="w-4 h-4" />
+    <div className="bg-[#171F35] border border-white/[0.08] rounded-3xl p-6 shadow-xl space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-[#201A45] border border-[#6D28D9]/40 text-[#A78BFA] flex items-center justify-center shrink-0">
+            <Network className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            <h3 className="text-base sm:text-lg font-bold text-[#F1F5F9] tracking-tight">
               LangGraph Multi-Agent Pipeline
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#A1AEC4]">
               Parallel execution & state machine orchestration
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="flex h-2 w-2 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+
+        {/* Operational Status Badge */}
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0E2E28] border border-[#10B981]/30 text-[#34D399] text-xs font-medium self-start sm:self-auto">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34D399] opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#34D399]" />
           </span>
-          <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-            Pipeline Active
-          </span>
+          <span>All Systems Operational</span>
         </div>
       </div>
 
-      <div className="mt-4 space-y-3">
-        {agents.slice(0, 3).map((agent) => {
-          const isRunning = agent.status === "running";
-          const isCompleted = agent.status === "completed";
+      {/* 3 Agent Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {pipelineAgents.map((agent) => {
+          const effectiveStatus = (agent.status || agent.defaultStatus) as string;
+          const isRunning = effectiveStatus === "running";
+          const isProcessing = effectiveStatus === "processing" || effectiveStatus === "transcribing" || effectiveStatus === "waiting";
+          const progressPercent = isRunning ? 80 : isProcessing ? 65 : 100;
 
           return (
             <Link
               key={agent.id}
               href="/review"
-              className="group block p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 hover:border-brand-500/60 dark:hover:border-brand-500/60 hover:translate-x-1 hover:shadow-sm transition-all duration-200 cursor-pointer"
+              className="bg-[#151D32] hover:bg-[#1C2542] border border-white/[0.08] hover:border-[#8B5CF6]/40 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4 transition-all duration-200 shadow-md group cursor-pointer"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200/60 dark:border-zinc-700/60 shadow-subtle group-hover:scale-110 group-hover:border-brand-500/40 transition-transform">
-                    {getAgentIcon(agent.id)}
+              {/* Agent Top: Icon + Name + Badge */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#201A45] border border-[#6D28D9]/40 text-[#A78BFA] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    {agent.icon}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-zinc-900 dark:text-zinc-200 group-hover:text-brand-500 dark:group-hover:text-brand-400 transition-colors">
-                        {agent.name}
-                      </span>
-                      {isRunning && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 animate-pulse">
-                          Running
-                        </span>
-                      )}
-                      {isCompleted && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                          Ready
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      {agent.currentTask || agent.description}
-                    </p>
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-bold text-[#F1F5F9] truncate group-hover:text-[#A78BFA] transition-colors">
+                      {agent.name}
+                    </h4>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <div className="text-right">
-                    <span className="text-[11px] font-mono font-medium text-zinc-400 dark:text-zinc-500 block">
-                      {agent.latency}
-                    </span>
-                    <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                      {agent.lastActive}
-                    </span>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-zinc-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-brand-500 shrink-0" />
+                <div className="shrink-0">
+                  {renderStatusBadge(effectiveStatus)}
+                </div>
+              </div>
+
+              {/* Agent Description */}
+              <p className="text-xs text-[#A1AEC4] line-clamp-2 leading-relaxed">
+                {agent.currentTask || agent.description || agent.defaultDesc}
+              </p>
+
+              {/* Progress Bar & Latency */}
+              <div className="space-y-1.5 pt-1">
+                <div className="w-full h-1.5 bg-[#0B1020] rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full bg-gradient-to-r ${agent.progressClass} transition-all duration-500`}
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-end">
+                  <span className="text-[11px] font-mono text-[#A1AEC4]">
+                    {agent.latency || agent.defaultLatency}
+                  </span>
                 </div>
               </div>
             </Link>

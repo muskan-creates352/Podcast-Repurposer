@@ -14,6 +14,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { EpisodeTable } from "@/components/ui/EpisodeTable";
 import { PipelineCard } from "@/components/ui/PipelineCard";
 import { WeeklyChart } from "@/components/ui/WeeklyChart";
+import { HighlightClipsCarousel } from "@/components/ui/HighlightClipsCarousel";
 import { MOCK_WEEKLY_STATS, MOCK_AGENTS, MOCK_CLIPS, MOCK_EPISODES } from "@/lib/mockData";
 import {
   Radio,
@@ -22,11 +23,8 @@ import {
   Zap,
   UploadCloud,
   Sparkles,
-  ArrowRight,
   Video,
   Film,
-  Play,
-  TrendingUp,
   Activity,
   CheckCircle2,
 } from "lucide-react";
@@ -172,83 +170,20 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Charts & Agent Pipeline Section */}
+      {/* Section 1: Recently Generated Highlight Clips (Full-Width Modern Carousel) */}
+      <HighlightClipsCarousel clips={displayClips} />
+
+      {/* Section 2: LangGraph Multi-Agent Pipeline (Full-Width 3-Agent Grid) */}
+      <PipelineCard agents={displayAgents} />
+
+      {/* Section 3: Recent Repurposed Podcasts & Videos (Full-Width Table) */}
+      <EpisodeTable episodes={displayEpisodes} />
+
+      {/* Analytics & Live Activity Overview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7">
           <WeeklyChart data={displayWeeklyStats} />
         </div>
-        <div className="lg:col-span-5">
-          <PipelineCard agents={displayAgents} />
-        </div>
-      </div>
-
-      {/* Feed: Recently Generated Clips & Activity Timeline */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Recently Generated Clips Feed (7 Cols) */}
-        <div className="lg:col-span-7 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                <Scissors className="w-4 h-4 text-purple-400" />
-                <span>Recently Generated Highlight Clips</span>
-              </h3>
-              <p className="text-xs text-zinc-500">
-                Scored by Groq AI for retention hooks and viral potential
-              </p>
-            </div>
-            <Link
-              href="/clip-studio"
-              className="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1 font-medium transition-colors"
-            >
-              <span>Open Clip Studio</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {displayClips.slice(0, 4).map((clip) => (
-              <div
-                key={clip.id}
-                className="p-4 rounded-2xl bg-white dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800/80 hover:border-purple-500/40 shadow-sm transition-all flex flex-col justify-between group"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                      <TrendingUp className="w-3 h-3" />
-                      <span>Score: {clip.viral_score ?? 92}</span>
-                    </span>
-                    <span className="text-[10px] text-zinc-400 font-mono">
-                      {clip.start_time} - {clip.end_time}
-                    </span>
-                  </div>
-
-                  <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 leading-snug group-hover:text-purple-400 transition-colors line-clamp-2">
-                    {clip.title || clip.text}
-                  </h4>
-
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-2 italic">
-                    &ldquo;{clip.quote || clip.reason}&rdquo;
-                  </p>
-                </div>
-
-                <div className="pt-3 mt-2 border-t border-zinc-100 dark:border-zinc-800/70 flex items-center justify-between">
-                  <span className="text-[10px] text-zinc-400 uppercase font-medium">
-                    {clip.status === "approved" ? "Approved" : "Pending Review"}
-                  </span>
-                  <Link
-                    href="/clip-studio"
-                    className="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-purple-400 transition-colors"
-                    title="Edit in Clip Studio"
-                  >
-                    <Play className="w-3 h-3" />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Live Recent Activity Timeline (5 Cols) */}
         <div className="lg:col-span-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -258,7 +193,7 @@ export default function DashboardPage() {
             <span className="text-[11px] text-zinc-400">Live events</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm space-y-3.5">
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#171F35] border border-zinc-200/80 dark:border-white/[0.08] shadow-sm space-y-3.5">
             {(stats?.recent_activities && stats.recent_activities.length > 0
               ? stats.recent_activities
               : [
@@ -315,28 +250,6 @@ export default function DashboardPage() {
             ))}
           </div>
         </div>
-      </div>
-
-      {/* Recent Episodes Table */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Recent Repurposed Podcasts & Videos
-            </h3>
-            <p className="text-xs text-zinc-500">
-              Monitor audio transcription state, clips extraction, and direct studio access
-            </p>
-          </div>
-          <Link
-            href="/episodes"
-            className="text-xs text-brand-500 hover:underline flex items-center gap-1 font-medium"
-          >
-            <span>View All Library</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-        <EpisodeTable episodes={displayEpisodes} />
       </div>
     </div>
   );

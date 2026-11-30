@@ -2,23 +2,39 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Episode } from "@/types";
-import { StatusBadge } from "./StatusBadge";
 import { formatDate, formatDurationDisplay } from "@/lib/utils";
 import { triggerEpisodeProcessing } from "@/lib/api";
 import { useToast } from "@/context/ToastContext";
-import { Play, ArrowRight, Search, X, Sparkles, RefreshCw } from "lucide-react";
+import {
+  Play,
+  ArrowRight,
+  Search,
+  X,
+  RotateCw,
+  Sparkles,
+  Loader2,
+  CheckCircle2,
+  Clock,
+  Plus,
+} from "lucide-react";
 
 interface EpisodeTableProps {
   episodes: Episode[];
   onOpenReview?: (id: string) => void;
 }
 
+const EPISODE_THUMBNAILS = [
+  "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=200&auto=format&fit=crop&q=80", // Mic studio
+  "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=200&auto=format&fit=crop&q=80", // Headphones
+  "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&auto=format&fit=crop&q=80", // Audio waveform
+  "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=200&auto=format&fit=crop&q=80", // Laptop
+];
+
 export function EpisodeTable({ episodes }: EpisodeTableProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
@@ -44,161 +60,203 @@ export function EpisodeTable({ episodes }: EpisodeTableProps) {
     }
   };
 
+  const renderStatus = (status: string) => {
+    switch (status) {
+      case "ready_for_review":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#38CDE8]/10 text-[#38CDE8] border border-[#38CDE8]/25 whitespace-nowrap">
+            <RotateCw className="w-3 h-3" />
+            <span>Ready for Review</span>
+          </span>
+        );
+      case "processing":
+      case "transcribing":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#8B5CF6]/10 text-[#A78BFA] border border-[#8B5CF6]/25 whitespace-nowrap">
+            <Loader2 className="w-3 h-3 animate-spin" />
+            <span>Processing</span>
+          </span>
+        );
+      case "published":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/25 whitespace-nowrap">
+            <CheckCircle2 className="w-3 h-3" />
+            <span>Ready</span>
+          </span>
+        );
+      case "uploaded":
+      default:
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FBBF24]/10 text-[#FBBF24] border border-[#FBBF24]/25 whitespace-nowrap">
+            <Clock className="w-3 h-3" />
+            <span>Uploaded</span>
+          </span>
+        );
+    }
+  };
+
   return (
-    <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl overflow-hidden shadow-sm hover:border-zinc-700/80 transition-all duration-200">
-      <div className="p-5 border-b border-zinc-100 dark:border-zinc-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Recent Episodes
-          </h3>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Real-time status, transcription progress, and review pipelines
-          </p>
+    <div className="bg-[#171F35] border border-white/[0.08] rounded-3xl p-6 shadow-xl space-y-5">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-[#201A45] border border-[#6D28D9]/40 text-[#A78BFA] flex items-center justify-center shrink-0">
+            <Play className="w-5 h-5 fill-current" />
+          </div>
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-[#F1F5F9] tracking-tight">
+              Recent Repurposed Podcasts & Videos
+            </h3>
+            <p className="text-xs text-[#A1AEC4]">
+              Monitor audio transcription, clips extraction, and direct studio access
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          {/* Episode Search Bar */}
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#A1AEC4]" />
             <input
               type="text"
               placeholder="Search episodes..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-8 py-1.5 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-brand-500 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all"
+              className="pl-8 pr-7 py-1.5 text-xs rounded-xl bg-[#0B1020] border border-white/10 text-[#F1F5F9] placeholder:text-[#A1AEC4] focus:outline-none focus:ring-1 focus:ring-[#8B5CF6] transition-all w-44 sm:w-56"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A1AEC4] hover:text-white"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3 h-3" />
               </button>
             )}
           </div>
-          {pathname !== "/episodes" && (
-            <Link
-              href="/episodes"
-              className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:text-brand-500 dark:hover:text-brand-300 flex items-center gap-1 transition-all px-2.5 py-1.5 rounded-lg hover:bg-brand-500/10"
-            >
-              <span>View all</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          )}
+
+          <Link
+            href="/episodes"
+            className="text-xs font-semibold text-[#A78BFA] hover:text-[#C4B5FD] flex items-center gap-1.5 transition-colors shrink-0"
+          >
+            <span>View All Library</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </div>
 
+      {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-zinc-50/50 dark:bg-zinc-900/30 text-zinc-500 dark:text-zinc-400 border-b border-zinc-100 dark:border-zinc-800/60 uppercase tracking-wider font-medium">
-            <tr>
-              <th className="px-5 py-3">Episode Title</th>
-              <th className="px-5 py-3">Status</th>
-              <th className="px-5 py-3">Duration</th>
-              <th className="px-5 py-3">Processing Progress</th>
-              <th className="px-5 py-3">Created Date</th>
-              <th className="px-5 py-3 text-right">Actions</th>
+          <thead>
+            <tr className="border-b border-white/[0.08] text-[#A1AEC4] text-[11px] font-bold tracking-wider uppercase">
+              <th className="pb-3 pr-4 font-semibold">
+                <span className="flex items-center gap-1">
+                  <Plus className="w-3 h-3 text-[#A78BFA]" />
+                  <span>Recent Episodes</span>
+                </span>
+              </th>
+              <th className="pb-3 px-4 font-semibold">Status</th>
+              <th className="pb-3 px-4 font-semibold">Duration</th>
+              <th className="pb-3 px-4 font-semibold">Processing Progress</th>
+              <th className="pb-3 px-4 font-semibold">Created Date</th>
+              <th className="pb-3 pl-4 text-right font-semibold">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <tbody className="divide-y divide-white/[0.05]">
             {filteredEpisodes.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-5 py-8 text-center text-zinc-400">
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <p>No episodes found matching &ldquo;{searchTerm}&rdquo;.</p>
-                    {searchTerm && (
-                      <button
-                        onClick={() => setSearchTerm("")}
-                        className="text-xs text-brand-500 hover:underline font-medium"
-                      >
-                        Clear search filter
-                      </button>
-                    )}
-                  </div>
+                <td colSpan={6} className="py-8 text-center text-[#A1AEC4]">
+                  <p>No episodes found matching &ldquo;{searchTerm}&rdquo;.</p>
                 </td>
               </tr>
             ) : (
-              filteredEpisodes.map((episode) => (
-                <tr
-                  key={episode.id}
-                  onClick={() => router.push(`/review?episode=${episode.id}`)}
-                  className="hover:bg-zinc-100/80 dark:hover:bg-zinc-800/70 transition-colors duration-150 group cursor-pointer"
-                >
-                  <td className="px-5 py-3.5 font-medium text-zinc-900 dark:text-zinc-200 max-w-xs truncate">
-                    <Link
-                      href={`/episodes/${episode.id}`}
-                      className="flex items-center gap-2.5 group-hover:text-brand-500 transition-colors"
-                      title="Open Episode Studio"
+              filteredEpisodes.map((episode, idx) => {
+                const thumbnail = EPISODE_THUMBNAILS[idx % EPISODE_THUMBNAILS.length];
+                const isComplete = episode.progress === 100;
+
+                return (
+                  <tr
+                    key={episode.id}
+                    onClick={() => router.push(`/review?episode=${episode.id}`)}
+                    className="hover:bg-[#1C2542] transition-colors duration-150 group cursor-pointer"
+                  >
+                    {/* Recent Episode (Thumbnail + Title) */}
+                    <td className="py-3.5 pr-4 max-w-xs">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-9 rounded-lg overflow-hidden bg-[#0B1020] border border-white/10 shrink-0">
+                          <img
+                            src={thumbnail}
+                            alt={episode.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            loading="lazy"
+                          />
+                        </div>
+                        <span className="font-semibold text-sm text-[#F1F5F9] group-hover:text-[#A78BFA] transition-colors truncate">
+                          {episode.title}
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Status Badge */}
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      {renderStatus(episode.status)}
+                    </td>
+
+                    {/* Duration */}
+                    <td className="py-3.5 px-4 font-mono text-xs text-[#A1AEC4] whitespace-nowrap">
+                      {formatDurationDisplay(episode.duration)}
+                    </td>
+
+                    {/* Processing Progress */}
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-3 min-w-[150px]">
+                        <div className="w-28 sm:w-36 h-2 bg-[#0B1020] rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              isComplete
+                                ? "bg-[#34D399]"
+                                : "bg-gradient-to-r from-[#8B5CF6] to-[#A78BFA] animate-pulse"
+                            }`}
+                            style={{ width: `${episode.progress}%` }}
+                          />
+                        </div>
+                        <span className="font-mono text-xs font-semibold text-[#F1F5F9]">
+                          {episode.progress}%
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Created Date */}
+                    <td className="py-3.5 px-4 text-xs text-[#A1AEC4] whitespace-nowrap">
+                      {formatDate(episode.created_at)}
+                    </td>
+
+                    {/* Action Buttons */}
+                    <td
+                      className="py-3.5 pl-4 text-right whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 group-hover:text-brand-500 group-hover:bg-brand-500/10 transition-colors">
-                        <Play className="w-3 h-3 fill-current" />
-                      </div>
-                      <span className="truncate">{episode.title}</span>
-                    </Link>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <StatusBadge status={episode.status} size="sm" />
-                  </td>
-                  <td className="px-5 py-3.5 font-mono text-zinc-500 dark:text-zinc-400">
-                    {formatDurationDisplay(episode.duration)}
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2 max-w-[140px]">
-                      <div className="flex-1 h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            episode.progress === 100
-                              ? "bg-emerald-500"
-                              : "bg-brand-500 animate-pulse-subtle"
-                          }`}
-                          style={{ width: `${episode.progress}%` }}
-                        />
-                      </div>
-                      <span className="text-[11px] font-mono text-zinc-400">
-                        {episode.progress}%
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5 text-zinc-500 dark:text-zinc-400">
-                    {formatDate(episode.created_at)}
-                  </td>
-                  <td className="px-5 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-1.5">
-                      {episode.status !== "ready_for_review" && episode.status !== "published" && (
-                        <button
-                          type="button"
-                          disabled={processingId === String(episode.id)}
-                          onClick={() => handleRunPipeline(episode)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition-all duration-150 shadow-sm disabled:opacity-50"
-                          title="Run AI Transcription & Repurposing Pipeline"
+                      <div className="flex items-center justify-end gap-2">
+                        <Link
+                          href={`/episodes/${episode.id}`}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold shadow-sm transition-all"
                         >
-                          {processingId === String(episode.id) ? (
-                            <RefreshCw className="w-3 h-3 animate-spin" />
-                          ) : (
-                            <Sparkles className="w-3 h-3" />
-                          )}
-                          <span>Run AI</span>
-                        </button>
-                      )}
+                          <span>Studio</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
 
-                      <Link
-                        href={`/episodes/${episode.id}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-brand-500/10 hover:bg-brand-500 hover:text-white text-brand-600 dark:text-brand-400 transition-all duration-150"
-                      >
-                        <span>Studio</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </Link>
-
-                      <Link
-                        href={`/review?episode=${episode.id}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-brand-600 hover:text-white dark:hover:bg-brand-600 dark:hover:text-white text-zinc-700 dark:text-zinc-300 transition-all duration-150 shadow-sm"
-                      >
-                        <span>Review</span>
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                        <Link
+                          href={`/review?episode=${episode.id}`}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1C2542] hover:bg-[#283556] text-[#F1F5F9] border border-white/10 text-xs font-semibold shadow-sm transition-all"
+                        >
+                          <span>Review</span>
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
