@@ -1310,9 +1310,9 @@ export default function SocialVideoAnalyzerPage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 animate-slide-up pb-16 rounded-3xl bg-slate-50/50 dark:bg-[#0B1020] p-4 sm:p-6 transition-colors duration-200">
+    <div className="max-w-7xl mx-auto space-y-6 animate-slide-up pb-16 rounded-3xl bg-[#0B1020] p-4 sm:p-6 ">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-white/[0.08] pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="p-2.5 rounded-2xl bg-[#7957F5]/15 text-[#9C84FF] border border-[#7957F5]/30">
@@ -1320,7 +1320,7 @@ export default function SocialVideoAnalyzerPage() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F8FAFC]">
                   Social Video Analyzer
                 </h1>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#7957F5]/15 text-[#9C84FF] border border-[#7957F5]/30">
@@ -1347,7 +1347,7 @@ export default function SocialVideoAnalyzerPage() {
       </div>
 
       {/* URL & Upload Input Bar */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-3 transition-colors duration-200">
+      <div className="p-4 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-3 ">
         <div className="flex flex-col sm:flex-row items-center gap-3">
           <div className="flex-1 w-full relative">
             <input
@@ -1355,7 +1355,7 @@ export default function SocialVideoAnalyzerPage() {
               placeholder="Paste Instagram Reel or YouTube Shorts URL (e.g. instagram.com/reel/...)"
               value={inputUrl}
               onChange={(e) => setInputUrl(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1] text-xs text-slate-900 dark:text-[#F8FAFC] placeholder-slate-400 dark:placeholder-[#A7B2C8]/60 focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
+              className="w-full px-4 py-2.5 rounded-xl bg-[#0B1020] border border-white/[0.1] text-xs text-[#F8FAFC] placeholder-[#A7B2C8]/60 focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
             />
           </div>
 
@@ -1363,7 +1363,7 @@ export default function SocialVideoAnalyzerPage() {
             <select
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
-              className="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1] text-xs text-slate-700 dark:text-[#E4E9F2] focus:outline-none cursor-pointer"
+              className="px-3 py-2.5 rounded-xl bg-[#0B1020] border border-white/[0.1] text-xs text-[#E4E9F2] focus:outline-none cursor-pointer"
             >
               <option value="auto">Auto-Detect Platform</option>
               <option value="instagram">Instagram Reel</option>
@@ -1433,7 +1433,7 @@ export default function SocialVideoAnalyzerPage() {
               setActiveTab("visual");
               handlePlaySceneAtIdx(0);
             }}
-            className="w-16 h-20 rounded-xl bg-slate-50 dark:bg-[#1C2740] border border-slate-200 dark:border-white/[0.08] flex items-center justify-center shrink-0 overflow-hidden relative group cursor-pointer focus:outline-none"
+            className="w-16 h-20 rounded-xl bg-[#1C2740] border border-white/[0.08] flex items-center justify-center shrink-0 overflow-hidden relative group cursor-pointer focus:outline-none"
             title="Click to play interactive scene preview"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1474,7 +1474,7 @@ export default function SocialVideoAnalyzerPage() {
                 "video-summary-meta"
               );
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C2740] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-xs font-medium text-[#C5CEDF] transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-xl bg-[#1C2740] hover:bg-white/[0.08] text-xs font-medium text-[#C5CEDF] transition-colors flex items-center gap-1.5"
           >
             {copiedKey === "video-summary-meta" ? (
               <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -1487,7 +1487,7 @@ export default function SocialVideoAnalyzerPage() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm transition-colors duration-200">
+      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm ">
         {[
           { id: "overview", label: "Overview & Purpose", icon: Target },
           { id: "summaries", label: "3-Tier Summaries", icon: FileText },
@@ -1532,7 +1532,7 @@ export default function SocialVideoAnalyzerPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("quotes")}
-                className="p-4 rounded-2xl bg-white dark:bg-[#151D32] hover:bg-slate-50 dark:hover:bg-[#1A2440] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7957F5]/50 text-left transition-all shadow-sm group"
+                className="p-4 rounded-2xl bg-[#151D32] hover:bg-[#1A2440] border border-white/[0.08] hover:border-[#7957F5]/50 text-left transition-all shadow-sm group"
               >
                 <span className="text-[11px] font-medium text-[#A7B2C8] block">Viral Hook Score</span>
                 <div className="flex items-baseline justify-between mt-1">
@@ -1546,7 +1546,7 @@ export default function SocialVideoAnalyzerPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("visual")}
-                className="p-4 rounded-2xl bg-white dark:bg-[#151D32] hover:bg-slate-50 dark:hover:bg-[#1A2440] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7957F5]/50 text-left transition-all shadow-sm group"
+                className="p-4 rounded-2xl bg-[#151D32] hover:bg-[#1A2440] border border-white/[0.08] hover:border-[#7957F5]/50 text-left transition-all shadow-sm group"
               >
                 <span className="text-[11px] font-medium text-[#A7B2C8] block">Extracted Scenes</span>
                 <div className="flex items-baseline justify-between mt-1">
@@ -1562,7 +1562,7 @@ export default function SocialVideoAnalyzerPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("repurpose")}
-                className="p-4 rounded-2xl bg-white dark:bg-[#151D32] hover:bg-slate-50 dark:hover:bg-[#1A2440] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7957F5]/50 text-left transition-all shadow-sm group"
+                className="p-4 rounded-2xl bg-[#151D32] hover:bg-[#1A2440] border border-white/[0.08] hover:border-[#7957F5]/50 text-left transition-all shadow-sm group"
               >
                 <span className="text-[11px] font-medium text-[#A7B2C8] block">Social Drafts</span>
                 <div className="flex items-baseline justify-between mt-1">
@@ -1578,7 +1578,7 @@ export default function SocialVideoAnalyzerPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("chat")}
-                className="p-4 rounded-2xl bg-white dark:bg-[#151D32] hover:bg-slate-50 dark:hover:bg-[#1A2440] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7957F5]/50 text-left transition-all shadow-sm group"
+                className="p-4 rounded-2xl bg-[#151D32] hover:bg-[#1A2440] border border-white/[0.08] hover:border-[#7957F5]/50 text-left transition-all shadow-sm group"
               >
                 <span className="text-[11px] font-medium text-[#A7B2C8] block">AI Video Assistant</span>
                 <div className="flex items-baseline justify-between mt-1">
@@ -1591,10 +1591,10 @@ export default function SocialVideoAnalyzerPage() {
             </div>
 
             {/* Creator Video Brief Card */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4 transition-colors duration-200">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-200/80 dark:border-white/[0.08]">
+            <div className="p-6 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-4 ">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900 dark:text-[#F8FAFC]">
+                  <h3 className="text-base font-semibold text-[#F8FAFC]">
                     {ov.heading}
                   </h3>
                   <p className="text-xs text-[#A7B2C8] mt-0.5">
@@ -1603,7 +1603,7 @@ export default function SocialVideoAnalyzerPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex h-9 items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1]">
+                  <div className="inline-flex h-9 items-center gap-1 p-1 rounded-full bg-[#0B1020] border border-white/[0.1]">
                     {(
                       [
                         { id: "en", label: "EN" },
@@ -1681,17 +1681,17 @@ export default function SocialVideoAnalyzerPage() {
                 </div>
               </div>
 
-              <p className="text-sm text-slate-700 dark:text-[#C5CEDF] leading-7">
+              <p className="text-sm text-[#C5CEDF] leading-7">
                 {ov.aboutText}
               </p>
 
               {/* Core Viral Hook highlight */}
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1C2740] border border-slate-200 dark:border-white/[0.08] border-l-4 border-l-[#22C7B8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-4 rounded-xl bg-[#1C2740] border border-white/[0.08] border-l-4 border-l-[#22C7B8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-[#22C7B8] block">
                     {ov.mainLabel}
                   </span>
-                  <p className="text-[15px] text-slate-900 dark:text-[#F8FAFC] font-semibold leading-relaxed">
+                  <p className="text-[15px] text-[#F8FAFC] font-semibold leading-relaxed">
                     &ldquo;{ov.mainText}&rdquo;
                   </p>
                 </div>
@@ -1707,10 +1707,10 @@ export default function SocialVideoAnalyzerPage() {
             </div>
 
             {/* Interactive Master-Detail Moment Timeline (Creator Studio UI) */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4 transition-colors duration-200">
+            <div className="p-6 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-4 ">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
-                  <h4 className="text-base font-semibold text-slate-900 dark:text-[#F8FAFC]">
+                  <h4 className="text-base font-semibold text-[#F8FAFC]">
                     {ov.pointsHeading}
                   </h4>
                   <p className="text-xs text-[#A7B2C8] mt-0.5">
@@ -1740,7 +1740,7 @@ export default function SocialVideoAnalyzerPage() {
                         className={`w-full p-3.5 rounded-xl border text-left transition-colors flex items-center justify-between gap-3 ${
                           isSelected
                             ? "bg-[#7957F5]/15 border-[#7957F5]/60 ring-1 ring-[#7957F5]/30"
-                            : "bg-slate-100 dark:bg-[#1C2740]/60 hover:bg-slate-200/80 dark:hover:bg-[#1C2740] border-slate-200 dark:border-white/[0.07] hover:border-white/[0.14]"
+                            : "bg-[#1C2740]/60 hover:bg-[#1C2740] border-white/[0.07] hover:border-white/[0.14]"
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
@@ -1771,7 +1771,7 @@ export default function SocialVideoAnalyzerPage() {
 
                 {/* Right Column: Live Interactive Spotlight for Selected Moment */}
                 {activeMoment && (
-                  <div className="lg:col-span-7 p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#1C2740] border border-slate-200 dark:border-white/[0.1] border-t-2 border-t-[#7957F5] shadow-sm flex flex-col justify-between space-y-5 transition-colors duration-200">
+                  <div className="lg:col-span-7 p-5 sm:p-6 rounded-2xl bg-[#1C2740] border border-white/[0.1] border-t-2 border-t-[#7957F5] shadow-sm flex flex-col justify-between space-y-5 ">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
@@ -1787,11 +1787,11 @@ export default function SocialVideoAnalyzerPage() {
                         </span>
                       </div>
 
-                      <h5 className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC] leading-snug">
+                      <h5 className="text-lg font-semibold text-[#F8FAFC] leading-snug">
                         {activeMoment.title}
                       </h5>
 
-                      <p className="text-sm text-slate-700 dark:text-[#C5CEDF] leading-7">
+                      <p className="text-sm text-[#C5CEDF] leading-7">
                         {activeMoment.simple}
                       </p>
                     </div>
@@ -1887,15 +1887,15 @@ export default function SocialVideoAnalyzerPage() {
 
       {/* TAB CONTENT 2: SUMMARIES */}
       {activeTab === "summaries" && (
-        <div className="p-6 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4 transition-colors duration-200">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/[0.08] pb-3">
+        <div className="p-6 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-4 ">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setSummaryMode("30s")}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                   summaryMode === "30s"
                     ? "bg-[#7957F5] text-white"
-                    : "bg-slate-100 dark:bg-[#1C2740] text-slate-600 dark:text-[#A7B2C8]"
+                    : "bg-[#1C2740] text-[#A7B2C8]"
                 }`}
               >
                 30-Second Summary
@@ -1905,7 +1905,7 @@ export default function SocialVideoAnalyzerPage() {
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                   summaryMode === "detailed"
                     ? "bg-[#7957F5] text-white"
-                    : "bg-slate-100 dark:bg-[#1C2740] text-slate-600 dark:text-[#A7B2C8]"
+                    : "bg-[#1C2740] text-[#A7B2C8]"
                 }`}
               >
                 Detailed Breakdown
@@ -1915,7 +1915,7 @@ export default function SocialVideoAnalyzerPage() {
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                   summaryMode === "beginner"
                     ? "bg-[#7957F5] text-white"
-                    : "bg-slate-100 dark:bg-[#1C2740] text-slate-600 dark:text-[#A7B2C8]"
+                    : "bg-[#1C2740] text-[#A7B2C8]"
                 }`}
               >
                 Beginner-Friendly Explanation
@@ -1929,7 +1929,7 @@ export default function SocialVideoAnalyzerPage() {
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
                   isPlayingSummary
                     ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse"
-                    : "bg-slate-100 dark:bg-[#1C2740] text-slate-700 dark:text-[#C5CEDF] hover:text-white"
+                    : "bg-[#1C2740] text-[#C5CEDF] hover:text-white"
                 }`}
                 title={isPlayingSummary ? "Stop Audio" : "Listen to Summary Out Loud"}
               >
@@ -1978,7 +1978,7 @@ export default function SocialVideoAnalyzerPage() {
       {activeTab === "topics" && (
         <div className="space-y-6">
           {/* Top Actions Bar for Tab 3 */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#22C7B8] animate-pulse" />
               <div>
@@ -2022,8 +2022,8 @@ export default function SocialVideoAnalyzerPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* COLUMN 1: MAIN TOPICS DISCUSSED */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4 transition-colors duration-200">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/[0.08] pb-3">
+            <div className="p-6 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-4 ">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
                 <div className="flex items-center gap-2">
                   <Bookmark className="w-4 h-4 text-[#22C7B8]" />
                   <span className="text-xs font-bold uppercase tracking-wider text-[#22C7B8]">
@@ -2036,7 +2036,7 @@ export default function SocialVideoAnalyzerPage() {
                     placeholder="Filter topics..."
                     value={topicFilter}
                     onChange={(e) => setTopicFilter(e.target.value)}
-                    className="w-full px-2.5 py-1 text-xs rounded-lg bg-slate-50 dark:bg-[#1C2740] border border-slate-200 dark:border-white/[0.08] text-[#C5CEDF] focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
+                    className="w-full px-2.5 py-1 text-xs rounded-lg bg-[#1C2740] border border-white/[0.08] text-[#C5CEDF] focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
                   />
                 </div>
               </div>
@@ -2049,7 +2049,7 @@ export default function SocialVideoAnalyzerPage() {
                     return (
                       <div
                         key={idx}
-                        className="p-4 rounded-xl bg-slate-50 dark:bg-[#1C2740] border border-slate-200 dark:border-white/[0.08] space-y-2.5 hover:border-[#22C7B8]/30 transition-all group"
+                        className="p-4 rounded-xl bg-[#1C2740] border border-white/[0.08] space-y-2.5 hover:border-[#22C7B8]/30 transition-all group"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-bold text-[#A7B2C8] uppercase tracking-wider">
@@ -2121,8 +2121,8 @@ export default function SocialVideoAnalyzerPage() {
             </div>
 
             {/* COLUMN 2: ACTIONABLE KEY TAKEAWAYS */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4 transition-colors duration-200">
-              <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-white/[0.08] pb-3">
+            <div className="p-6 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-4 ">
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                   <span className="text-xs font-bold uppercase tracking-wider text-emerald-500">
@@ -2144,7 +2144,7 @@ export default function SocialVideoAnalyzerPage() {
                       className={`p-4 rounded-xl border transition-all space-y-2.5 ${
                         isCompleted
                           ? "bg-emerald-500/5 border-emerald-500/30"
-                          : "bg-slate-50 dark:bg-[#1C2740] border border-slate-200 dark:border-white/[0.08] hover:border-emerald-500/30"
+                          : "bg-[#1C2740] border border-white/[0.08] hover:border-emerald-500/30"
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -2156,7 +2156,7 @@ export default function SocialVideoAnalyzerPage() {
                           onClick={() => {
                             showToast(`Verified takeaway context at [${ts}]`, "info");
                           }}
-                          className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono text-slate-500 dark:text-[#A7B2C8] bg-slate-100 dark:bg-[#1C2740] hover:text-white"
+                          className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono text-[#A7B2C8] bg-[#1C2740] hover:text-white"
                         >
                           <Clock className="w-2.5 h-2.5" />
                           <span>{ts}</span>
@@ -2223,7 +2223,7 @@ export default function SocialVideoAnalyzerPage() {
       {activeTab === "quotes" && (
         <div className="space-y-4">
           {/* Quotes Header Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#22C7B8] animate-pulse" />
               <div>
@@ -2244,7 +2244,7 @@ export default function SocialVideoAnalyzerPage() {
                   placeholder="Filter quotes..."
                   value={quoteSearch}
                   onChange={(e) => setQuoteSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-[#1C2740] border border-slate-200 dark:border-white/[0.08] text-[#C5CEDF] focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-[#1C2740] border border-white/[0.08] text-[#C5CEDF] focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
                 />
               </div>
 
@@ -2274,9 +2274,9 @@ export default function SocialVideoAnalyzerPage() {
                 return (
                   <div
                     key={idx}
-                    className="p-5 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-3 hover:border-[#22C7B8]/30 transition-all group"
+                    className="p-5 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-3 hover:border-[#22C7B8]/30 transition-all group"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/[0.08]/60 pb-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08]/60 pb-2.5">
                       <div className="flex items-center gap-2">
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#22C7B8]/15 text-[#5EDDD0] border border-[#22C7B8]/30">
                           {hookLabel}
@@ -2286,7 +2286,7 @@ export default function SocialVideoAnalyzerPage() {
                           onClick={() => {
                             showToast(`Navigated to verified timestamp [${q.timestamp}] in audio track`, "info");
                           }}
-                          className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 dark:bg-[#1C2740] text-slate-600 dark:text-[#A7B2C8] hover:text-white border border-white/[0.08] cursor-pointer flex items-center gap-1 transition-colors"
+                          className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#1C2740] text-[#A7B2C8] hover:text-white border border-white/[0.08] cursor-pointer flex items-center gap-1 transition-colors"
                           title="Seek to audio timestamp"
                         >
                           <Clock className="w-2.5 h-2.5 text-[#22C7B8]" />
@@ -2388,10 +2388,10 @@ export default function SocialVideoAnalyzerPage() {
       {activeTab === "visual" && (
         <div className="space-y-5">
           {/* Clean Top Header Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm">
             <div>
               <div className="flex items-center gap-2.5">
-                <h3 className="text-base font-semibold text-slate-900 dark:text-[#F8FAFC]">
+                <h3 className="text-base font-semibold text-[#F8FAFC]">
                   Visual Scenes &amp; Concept Guide
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#22C7B8]/15 text-[#5EDDD0] border border-[#22C7B8]/30">
@@ -2436,7 +2436,7 @@ export default function SocialVideoAnalyzerPage() {
                     setIsScenePlaying(false);
                     setActiveSceneIdx(null);
                   }}
-                  className="h-7 px-2.5 rounded-lg text-xs text-[#A7B2C8] hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1C2740] flex items-center gap-1"
+                  className="h-7 px-2.5 rounded-lg text-xs text-[#A7B2C8] hover:text-white bg-[#1C2740] flex items-center gap-1"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>Close Preview</span>
@@ -2481,7 +2481,7 @@ export default function SocialVideoAnalyzerPage() {
                           className={`h-7 px-2.5 rounded-lg text-xs font-mono font-medium transition-all ${
                             activeSceneIdx === fIdx
                               ? "bg-[#7957F5] text-white"
-                              : "bg-slate-100 dark:bg-[#1C2740] text-slate-700 dark:text-[#C5CEDF] hover:bg-white/[0.08]"
+                              : "bg-[#1C2740] text-[#C5CEDF] hover:bg-white/[0.08]"
                           }`}
                         >
                           [{f.timestamp}]
@@ -2493,7 +2493,7 @@ export default function SocialVideoAnalyzerPage() {
                       <button
                         type="button"
                         onClick={() => handlePlaySceneAtIdx(activeSceneIdx)}
-                        className="h-8 px-3 rounded-lg bg-slate-100 dark:bg-[#1C2740] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-white text-xs font-medium flex items-center gap-1.5"
+                        className="h-8 px-3 rounded-lg bg-[#1C2740] hover:bg-white/[0.08] text-white text-xs font-medium flex items-center gap-1.5"
                       >
                         {isScenePlaying ? (
                           <>
@@ -2524,7 +2524,7 @@ export default function SocialVideoAnalyzerPage() {
           )}
 
           {/* Section 1: Extracted Visual Scene Frames */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4 transition-colors duration-200">
+          <div className="p-6 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-4 ">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h4 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
@@ -2562,7 +2562,7 @@ export default function SocialVideoAnalyzerPage() {
                   return (
                     <div
                       key={idx}
-                      className={`rounded-2xl bg-white dark:bg-[#1C2740] border border-slate-200 dark:border-white/[0.08] overflow-hidden space-y-3 transition-all group shadow-sm flex flex-col justify-between ${
+                      className={`rounded-2xl bg-[#1C2740] border border-white/[0.08] overflow-hidden space-y-3 transition-all group shadow-sm flex flex-col justify-between ${
                         isActiveScene
                           ? "border-[#7957F5] ring-1 ring-[#7957F5]/30"
                           : "border-white/[0.08] hover:border-[#7957F5]/40"
@@ -2602,7 +2602,7 @@ export default function SocialVideoAnalyzerPage() {
                       {/* Frame Details & Soft Studio OCR */}
                       <div className="p-4 pt-1 space-y-3 flex-1 flex flex-col justify-between">
                         <div className="space-y-2.5">
-                          <div className="p-3 rounded-xl bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1] flex items-start justify-between gap-2">
+                          <div className="p-3 rounded-xl bg-[#0B1020] border border-white/[0.1] flex items-start justify-between gap-2">
                             <div className="space-y-0.5 min-w-0">
                               <span className="text-[10px] font-medium text-[#A7B2C8] block">
                                 On-Screen Hook Text (OCR)
@@ -2700,8 +2700,8 @@ export default function SocialVideoAnalyzerPage() {
           </div>
 
           {/* Section 2: Interactive Studio Keywords (Click-to-Expand Creator UI) */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4 transition-colors duration-200">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/[0.08] pb-3.5">
+          <div className="p-6 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-4 ">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
               <div>
                 <h4 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#9C84FF]" />
@@ -2720,11 +2720,11 @@ export default function SocialVideoAnalyzerPage() {
                     placeholder="Filter keywords..."
                     value={termSearch}
                     onChange={(e) => setTermSearch(e.target.value)}
-                    className="w-full h-8 pl-8 pr-3 text-xs rounded-xl bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1] text-[#E4E9F2] focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full h-8 pl-8 pr-3 text-xs rounded-xl bg-[#0B1020] border border-white/[0.1] text-[#E4E9F2] focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
 
-                <div className="inline-flex h-8 items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1]">
+                <div className="inline-flex h-8 items-center gap-0.5 p-0.5 rounded-xl bg-[#0B1020] border border-white/[0.1]">
                   {(
                     [
                       { id: "en", label: "EN" },
@@ -2790,8 +2790,8 @@ export default function SocialVideoAnalyzerPage() {
                         onClick={() => setExpandedTermIdx(isExpanded ? null : idx)}
                         className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between space-y-3 ${
                           isExpanded
-                            ? "bg-slate-50 dark:bg-[#1C2740] border-[#7957F5]/45 shadow-md"
-                            : "bg-white dark:bg-[#18213A]/80 border-slate-200 dark:border-white/[0.08] hover:border-[#7957F5]/30"
+                            ? "bg-[#1C2740] border-[#7957F5]/45 shadow-md"
+                            : "bg-[#18213A]/80 border-white/[0.08] hover:border-[#7957F5]/30"
                         }`}
                       >
                         <div className="space-y-2">
@@ -2809,7 +2809,7 @@ export default function SocialVideoAnalyzerPage() {
                           </p>
 
                           {isExpanded && (
-                            <div className="p-3 rounded-xl bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1] space-y-1">
+                            <div className="p-3 rounded-xl bg-[#0B1020] border border-white/[0.1] space-y-1">
                               <span className="text-[10px] font-semibold text-[#5EDDD0] block">
                                 In Creator Workflow:
                               </span>
@@ -2886,10 +2886,10 @@ export default function SocialVideoAnalyzerPage() {
               onClick={() => setInspectingFrameIdx(null)}
             >
               <div
-                className="max-w-2xl w-full rounded-3xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] p-6 space-y-4 shadow-2xl relative"
+                className="max-w-2xl w-full rounded-3xl bg-[#151D32] border border-white/[0.08] p-6 space-y-4 shadow-2xl relative"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-white/[0.08] pb-3 gap-2">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#7957F5]/15 text-[#5EDDD0] border border-[#7957F5]/30">
                       Frame [{analysis.visual_insights[inspectingFrameIdx].timestamp}]
@@ -2908,7 +2908,7 @@ export default function SocialVideoAnalyzerPage() {
                             analysis.visual_insights.length
                         )
                       }
-                      className="h-7 px-2.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1C2740] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-[#C5CEDF]"
+                      className="h-7 px-2.5 rounded-lg text-xs font-medium bg-[#1C2740] hover:bg-white/[0.08] text-[#C5CEDF]"
                     >
                       &larr; Prev
                     </button>
@@ -2919,14 +2919,14 @@ export default function SocialVideoAnalyzerPage() {
                           (inspectingFrameIdx + 1) % analysis.visual_insights.length
                         )
                       }
-                      className="h-7 px-2.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1C2740] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-[#C5CEDF]"
+                      className="h-7 px-2.5 rounded-lg text-xs font-medium bg-[#1C2740] hover:bg-white/[0.08] text-[#C5CEDF]"
                     >
                       Next &rarr;
                     </button>
                     <button
                       type="button"
                       onClick={() => setInspectingFrameIdx(null)}
-                      className="p-1.5 rounded-lg text-[#A7B2C8] hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1C2740]"
+                      className="p-1.5 rounded-lg text-[#A7B2C8] hover:text-white bg-[#1C2740]"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -2952,7 +2952,7 @@ export default function SocialVideoAnalyzerPage() {
                           `modal-ocr-${inspectingFrameIdx}`
                         )
                       }
-                      className="h-7 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1C2740] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-xs text-[#C5CEDF] shrink-0 flex items-center gap-1"
+                      className="h-7 px-2.5 rounded-lg bg-[#1C2740] hover:bg-white/[0.08] text-xs text-[#C5CEDF] shrink-0 flex items-center gap-1"
                     >
                       {copiedKey === `modal-ocr-${inspectingFrameIdx}` ? (
                         <>
@@ -2974,7 +2974,7 @@ export default function SocialVideoAnalyzerPage() {
                     {analysis.visual_insights[inspectingFrameIdx].detected_elements.map((el, i) => (
                       <span
                         key={i}
-                        className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-[#1C2740] text-slate-700 dark:text-[#C5CEDF] border border-white/[0.08]"
+                        className="px-2.5 py-1 rounded-lg text-xs bg-[#1C2740] text-[#C5CEDF] border border-white/[0.08]"
                       >
                         {el}
                       </span>
@@ -2985,7 +2985,7 @@ export default function SocialVideoAnalyzerPage() {
                     <button
                       type="button"
                       onClick={() => handlePlaySceneAtIdx(inspectingFrameIdx)}
-                      className="h-9 px-3.5 rounded-xl bg-slate-100 dark:bg-[#1C2740] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-white text-xs font-medium flex items-center gap-1.5"
+                      className="h-9 px-3.5 rounded-xl bg-[#1C2740] hover:bg-white/[0.08] text-white text-xs font-medium flex items-center gap-1.5"
                     >
                       <Volume2 className="w-3.5 h-3.5 text-[#5EDDD0]" />
                       <span>Listen Scene</span>
@@ -3014,12 +3014,12 @@ export default function SocialVideoAnalyzerPage() {
       {activeTab === "repurpose" && (
         <div className="space-y-5">
           {/* Clean Header & Unified Control Bar */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4">
+          <div className="p-5 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-4">
             {/* Row 1: Header Title & Primary Export / Studio Actions */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-white/[0.08]/80">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.08]/80">
               <div>
                 <div className="flex items-center gap-2.5">
-                  <h3 className="text-base font-semibold text-slate-900 dark:text-[#F8FAFC]">
+                  <h3 className="text-base font-semibold text-[#F8FAFC]">
                     Repurposed Content
                   </h3>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -3075,7 +3075,7 @@ export default function SocialVideoAnalyzerPage() {
             {/* Row 2: Single-Line Filter Tabs, Search, Tone & Language */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               {/* Segmented Category Tabs */}
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.08] overflow-x-auto">
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0B1020] border border-white/[0.08] overflow-x-auto">
                 {(
                   [
                     { id: "all", label: "All (10)" },
@@ -3109,7 +3109,7 @@ export default function SocialVideoAnalyzerPage() {
                     placeholder="Search..."
                     value={repurposeSearch}
                     onChange={(e) => setRepurposeSearch(e.target.value)}
-                    className="w-full h-8 pl-8 pr-2.5 rounded-xl bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1] text-xs text-[#F8FAFC] placeholder-[#A7B2C8]/60 focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
+                    className="w-full h-8 pl-8 pr-2.5 rounded-xl bg-[#0B1020] border border-white/[0.1] text-xs text-[#F8FAFC] placeholder-[#A7B2C8]/60 focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
                   />
                 </div>
 
@@ -3118,7 +3118,7 @@ export default function SocialVideoAnalyzerPage() {
                   onChange={(e) =>
                     setRepurposeTone(e.target.value as "viral" | "professional" | "educational")
                   }
-                  className="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1] text-xs text-[#E4E9F2] focus:outline-none cursor-pointer"
+                  className="h-8 px-2.5 rounded-xl bg-[#0B1020] border border-white/[0.1] text-xs text-[#E4E9F2] focus:outline-none cursor-pointer"
                   title="Content Tone"
                 >
                   <option value="viral">Viral Tone</option>
@@ -3126,7 +3126,7 @@ export default function SocialVideoAnalyzerPage() {
                   <option value="educational">Educational</option>
                 </select>
 
-                <div className="inline-flex h-8 items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.08]">
+                <div className="inline-flex h-8 items-center gap-0.5 p-0.5 rounded-xl bg-[#0B1020] border border-white/[0.08]">
                   {(
                     [
                       { id: "en", label: "EN" },
@@ -3189,7 +3189,7 @@ export default function SocialVideoAnalyzerPage() {
                 return (
                   <div
                     key={key}
-                    className={`p-5 rounded-2xl bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] shadow-sm flex flex-col justify-between space-y-3.5 transition-all ${
+                    className={`p-5 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm flex flex-col justify-between space-y-3.5 transition-all ${
                       isApproved
                         ? "border-emerald-500/40 dark:border-emerald-500/40"
                         : "border-white/[0.08] hover:border-[#22C7B8]/30"
@@ -3220,7 +3220,7 @@ export default function SocialVideoAnalyzerPage() {
                           className={`h-7 px-2.5 rounded-lg text-[11px] font-medium transition-colors flex items-center gap-1 ${
                             isPlayingAudio
                               ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                              : "bg-slate-100 dark:bg-[#1C2740] text-slate-700 dark:text-[#C5CEDF] hover:text-white hover:bg-[#1C2740]/80"
+                              : "bg-[#1C2740] text-[#C5CEDF] hover:text-white hover:bg-[#1C2740]/80"
                           }`}
                         >
                           {isPlayingAudio ? (
@@ -3249,7 +3249,7 @@ export default function SocialVideoAnalyzerPage() {
                           className={`h-7 px-2.5 rounded-lg text-[11px] font-medium transition-colors flex items-center gap-1 ${
                             isEditingCard
                               ? "bg-[#7957F5]/20 text-[#D4CAFF] border border-[#22C7B8]/30"
-                              : "bg-slate-100 dark:bg-[#1C2740] text-slate-700 dark:text-[#C5CEDF] hover:text-white hover:bg-[#1C2740]/80"
+                              : "bg-[#1C2740] text-[#C5CEDF] hover:text-white hover:bg-[#1C2740]/80"
                           }`}
                         >
                           <Edit3 className="w-3 h-3" />
@@ -3290,7 +3290,7 @@ export default function SocialVideoAnalyzerPage() {
                               setEditingFormatKey(null);
                               showToast(`Reset ${meta.label} to original`, "info");
                             }}
-                            className="h-7 w-7 rounded-lg bg-slate-100 dark:bg-[#1C2740] text-slate-600 dark:text-[#A7B2C8] hover:text-amber-400 flex items-center justify-center transition-colors"
+                            className="h-7 w-7 rounded-lg bg-[#1C2740] text-[#A7B2C8] hover:text-amber-400 flex items-center justify-center transition-colors"
                             title="Reset to Original"
                           >
                             <RotateCcw className="w-3 h-3" />
@@ -3307,13 +3307,13 @@ export default function SocialVideoAnalyzerPage() {
                             rows={5}
                             value={draftEditValue}
                             onChange={(e) => setDraftEditValue(e.target.value)}
-                            className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-[#1C2740] border border-slate-200 dark:border-[#7957F5]/40 text-xs text-slate-800 dark:text-[#C5CEDF] leading-relaxed focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
+                            className="w-full p-3.5 rounded-xl bg-[#1C2740] border border-white/[0.08] dark:border-[#7957F5]/40 text-xs text-[#C5CEDF] dark:text-[#C5CEDF] leading-relaxed focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
                           />
                           <div className="flex items-center justify-end gap-2">
                             <button
                               type="button"
                               onClick={() => setEditingFormatKey(null)}
-                              className="h-7 px-3 rounded-lg text-xs font-medium text-[#A7B2C8] hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1C2740]"
+                              className="h-7 px-3 rounded-lg text-xs font-medium text-[#A7B2C8] hover:text-white bg-[#1C2740]"
                             >
                               Cancel
                             </button>
@@ -3394,7 +3394,7 @@ export default function SocialVideoAnalyzerPage() {
                             className={`h-7 px-2.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${
                               isApproved
                                 ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                                : "bg-slate-100 dark:bg-[#1C2740] text-slate-600 dark:text-[#A7B2C8] hover:text-white"
+                                : "bg-[#1C2740] text-[#A7B2C8] hover:text-white"
                             }`}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -3421,8 +3421,8 @@ export default function SocialVideoAnalyzerPage() {
 
       {/* TAB CONTENT 7: AI VIDEO CHAT (Part 7) */}
       {activeTab === "chat" && (
-        <div className="p-6 rounded-2xl bg-white dark:bg-white dark:bg-[#151D32] border border-slate-200/80 dark:border-white/[0.08] border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4 transition-colors duration-200">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.08]">
+        <div className="p-6 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm space-y-4 ">
+          <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
             <div className="flex items-center gap-2">
               <Languages className="w-4 h-4 text-[#22C7B8]" />
               <span className="text-xs font-bold text-[#A7B2C8]">Response Language:</span>
@@ -3434,7 +3434,7 @@ export default function SocialVideoAnalyzerPage() {
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold capitalize transition-all ${
                       chatLanguage === lang
                         ? "bg-[#7957F5] text-white"
-                        : "bg-slate-100 dark:bg-[#1C2740] text-slate-600 dark:text-[#A7B2C8]"
+                        : "bg-[#1C2740] text-[#A7B2C8]"
                     }`}
                   >
                     {lang}
@@ -3456,7 +3456,7 @@ export default function SocialVideoAnalyzerPage() {
                   className={`max-w-md p-3.5 rounded-2xl text-xs leading-relaxed ${
                     msg.sender === "user"
                       ? "bg-[#7957F5] text-white rounded-br-none"
-                      : "bg-slate-100 dark:bg-[#1C2740] text-slate-700 dark:text-[#C5CEDF] rounded-bl-none border border-white/[0.08]"
+                      : "bg-[#1C2740] text-[#C5CEDF] rounded-bl-none border border-white/[0.08]"
                   }`}
                 >
                   <p>{msg.text}</p>
@@ -3470,7 +3470,7 @@ export default function SocialVideoAnalyzerPage() {
             ))}
             {isChatLoading && (
               <div className="flex justify-start">
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C2740] text-slate-600 dark:text-[#A7B2C8] text-xs flex items-center gap-2">
+                <div className="p-3 rounded-2xl bg-[#1C2740] text-[#A7B2C8] text-xs flex items-center gap-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-[#22C7B8]" />
                   <span>Thinking in {chatLanguage}...</span>
                 </div>
@@ -3492,7 +3492,7 @@ export default function SocialVideoAnalyzerPage() {
                 type="button"
                 onClick={() => handleSendMessage(prompt)}
                 disabled={isChatLoading}
-                className="px-2.5 py-1 rounded-lg text-[11px] bg-slate-100 dark:bg-[#1C2740] text-slate-600 dark:text-[#A7B2C8] hover:text-[#5EDDD0] hover:bg-white/[0.08]/50 transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded-lg text-[11px] bg-[#1C2740] text-[#A7B2C8] hover:text-[#5EDDD0] hover:bg-white/[0.08]/50 transition-colors cursor-pointer"
               >
                 {prompt}
               </button>
@@ -3507,7 +3507,7 @@ export default function SocialVideoAnalyzerPage() {
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#0B1020] border border-slate-200 dark:border-white/[0.1] text-xs text-[#F8FAFC] placeholder-[#A7B2C8]/60 focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-[#0B1020] border border-white/[0.1] text-xs text-[#F8FAFC] placeholder-[#A7B2C8]/60 focus:outline-none focus:ring-1 focus:ring-[#7957F5]"
             />
             <button
               onClick={() => handleSendMessage()}
