@@ -81,26 +81,33 @@ class SocialVideoAnalysisResponse(BaseModel):
             if "visual_frames" in values and ("visual_insights" not in values or not values.get("visual_insights")):
                 values["visual_insights"] = values["visual_frames"]
             if "repurposed_content" not in values or not values.get("repurposed_content"):
-                t = values.get("title", "Video")
+                import re
+                t = values.get("title", "AI Podcast Repurposing")
+                clean_t = re.sub(r"#\S+", "", t).strip()
+                if not clean_t or len(clean_t) < 4:
+                    clean_t = "AI Podcast Repurposing"
                 values["repurposed_content"] = {
-                    "instagram_caption": f"Are you still editing videos manually? Here is a breakdown of {t}! 🚀 #Creator #VideoTips #AI",
-                    "reel_script": f"[HOOK 0-3s]: The key idea behind {t}.\n[BODY 3-20s]: Focus on retention and animated subtitles.\n[CTA 20-30s]: Follow for more!",
-                    "linkedin_post": f"Key takeaway from {t}:\n- Capture attention in 3 seconds\n- High contrast subtitles\n- Direct actionable insights.",
-                    "shorts_description": f"How to master {t} in under 60 seconds. #shorts #tech",
-                    "blog_summary": f"In this breakdown, we examine the core frameworks from {t}.",
-                    "educational_notes": "Retention hooks and rapid pacing are critical for mobile completion rate.",
-                    "relevant_hashtags": "#Shorts #Reels #AItools #PodcastRepurposing",
-                    "content_hooks": "1. Stop scrubbing audio manually.\n2. The #1 mistake ruining watch-time.",
-                    "seo_titles": f"Mastering {t} (2026 Guide)",
-                    "seo_descriptions": f"Quick practical breakdown of {t} for creators.",
+                    "instagram_caption": f"Are you still editing vertical clips manually? 🤯\n\nHere is a practical breakdown of how top teams repurpose '{clean_t}' into 10+ social assets using AI.\n\nSave this for your next recording day! 🚀 #ContentCreator #AItools #PodcastTips #VideoMarketing",
+                    "reel_script": f"[HOOK 0-3s]: Stop scrubbing through hours of audio by hand for '{clean_t}'.\n[BODY 3-20s]: With a multi-agent pipeline, Whisper diarizes the audio, highlight scoring finds viral moments, and FFmpeg burns subtitles automatically.\n[CTA 20-30s]: Try Podcast Repurposer to turn long recordings into endless content!",
+                    "linkedin_post": f"Single-prompt AI workflows fail on long media. Context drifts and quotes lose timestamps.\n\nHere is the deterministic pipeline we built for '{clean_t}':\n1. Deterministic State Machines over naive prompt chains\n2. Mandatory millisecond audio grounding\n3. High-contrast 9:16 mobile subtitle burn-in\n\nWhat is your biggest workflow bottleneck when repurposing episodes?",
+                    "shorts_description": f"How to master '{clean_t}' in under 60 seconds using multi-agent state graphs. #shorts #tech #podcast",
+                    "blog_summary": f"In this breakdown, we examine the core frameworks from '{clean_t}' and how automated workflows generate 10x distribution leverage.",
+                    "educational_notes": "Key concept: Deterministic cyclical graphs isolate transcription, highlight scoring, and drafting into independent nodes to prevent cascading errors.",
+                    "relevant_hashtags": "#PodcastRepurposing #GenAI #VideoEditing #CreatorEconomy #Groq #TechTips",
+                    "content_hooks": "1. Stop scrubbing audio manually in 2026.\n2. The #1 mistake ruining vertical video watch-time.\n3. How to get 10x distribution from 1 recording.",
+                    "seo_titles": f"How to Repurpose '{clean_t}' with AI (2026 Guide)",
+                    "seo_descriptions": f"Quick practical breakdown of '{clean_t}' for creators and media teams.",
                 }
         return values
 
 
 class SocialVideoChatRequest(BaseModel):
     video_id: str
-    message: str
-    language: str = "english"  # "english" | "hindi" | "hinglish"
+    message: Optional[str] = None
+    question: Optional[str] = None
+    video_title: Optional[str] = None
+    context: Optional[str] = None
+    language: str = "english"  # "english" | "hindi" | "hinglish" | "en" | "hi"
     history: Optional[List[Dict[str, str]]] = None
 
 
@@ -109,3 +116,4 @@ class SocialVideoChatResponse(BaseModel):
     reply: str
     language: str
     cited_timestamp: Optional[str] = None
+    source: Optional[str] = "grounded"

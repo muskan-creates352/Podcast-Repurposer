@@ -1,18 +1,12 @@
-from typing import List, Dict
-from pydantic import BaseModel, ConfigDict
+from typing import List, Dict, Any, Optional
+from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.dashboard import WeeklyEpisodeItem
 
 
 class AnalyticsResponse(BaseModel):
     """
-    Contract for GET /analytics:
-    - approval_rate (percentage)
-    - avg_processing_time (seconds)
-    - content_types_generated (e.g. {'blog': 4, 'social': 12, 'show_notes': 4})
-    - episodes_per_week
-    - total_episodes
-    - total_clips
-    - pending_reviews
+    Contract for GET /analytics and GET /analytics/overview:
+    Includes both core backend test contract fields and rich chart breakdown arrays.
     """
     approval_rate: float
     avg_processing_time: float
@@ -21,5 +15,8 @@ class AnalyticsResponse(BaseModel):
     total_episodes: int
     total_clips: int
     pending_reviews: int
+    approval_vs_rejection: List[Dict[str, Any]] = Field(default_factory=list)
+    avg_processing_time_trend: List[Dict[str, Any]] = Field(default_factory=list)
+    content_types_breakdown: List[Dict[str, Any]] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)

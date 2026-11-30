@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   Scissors, 
   Play, 
@@ -16,10 +17,11 @@ import {
   Monitor,
   Type,
   Loader2,
+  Radio,
 } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
-import { formatSeconds } from "@/lib/utils";
-import { exportClipViaFFmpeg } from "@/lib/api";
+import { formatSeconds, parseTimestampToSeconds, formatDurationDisplay } from "@/lib/utils";
+import { BACKEND_ORIGIN, exportClipViaFFmpeg, fetchEpisodes, fetchClips, updateClipStatus } from "@/lib/api";
 
 interface StudioClip {
   id: string;
@@ -71,9 +73,12 @@ const INITIAL_CLIPS: StudioClip[] = [
 
 export default function ClipStudioPage() {
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string>("");
   const [clips, setClips] = useState<StudioClip[]>(INITIAL_CLIPS);
   const [selectedClipId, setSelectedClipId] = useState<string>("clip_s1");
   const [isPlaying, setIsPlaying] = useState(false);
+  const [renderedVideoUrl, setRenderedVideoUrl] = useState<string | null>(null);
   
   // Aspect Ratio & Subtitle Styling States (Part 2)
   const [aspectRatio, setAspectRatio] = useState<"9:16" | "16:9" | "1:1">("9:16");
@@ -84,20 +89,150 @@ export default function ClipStudioPage() {
   const [editableCaption, setEditableCaption] = useState<string>("");
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState<number>(0);
+  const importedSocialClipRef = React.useRef<StudioClip | null>(null);
+
+  // Hydrate frame clip sent from Social Video Analyzer's Visual & Terms tab
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const raw = sessionStorage.getItem("social_clip_import");
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as {
+        title?: string;
+        timestamp?: string;
+        ocrText?: string;
+        sceneType?: string;
+      };
+      sessionStorage.removeItem("social_clip_import");
+      const startSec = parseTimestampToSeconds(parsed.timestamp || "00:04") || 4;
+      const endSec = startSec + 25;
+      const newClip: StudioClip = {
+        id: `clip_social_${Date.now()}`,
+        title: parsed.sceneType
+          ? `${parsed.sceneType} (${parsed.timestamp || "00:04"})`
+          : parsed.title || "Extracted Social Video Scene",
+        hook: parsed.ocrText || "Key highlighted visual moment from social video.",
+        quote: parsed.ocrText || "Extracted via FFmpeg Visual Scene Intelligence.",
+        startTime: startSec,
+        endTime: endSec,
+        viralScore: 96,
+        reason: `Extracted directly from "${parsed.title || "Social Video"}" at frame [${parsed.timestamp || "00:04"}].`,
+        status: "pending",
+      };
+      importedSocialClipRef.current = newClip;
+      setClips((prev) => [newClip, ...prev]);
+      setSelectedClipId(newClip.id);
+      setEditableTitle(newClip.title);
+      setEditableCaption(newClip.hook);
+      setPosition("center");
+      showToast(
+        `Loaded Frame [${parsed.timestamp || "00:04"}] into Clip Studio!`,
+        "success"
+      );
+    } catch {
+      sessionStorage.removeItem("social_clip_import");
+    }
+  }, [showToast]);
+
+  const { data: episodes = [] } = useQuery({
+    queryKey: ["episodes"],
+    queryFn: fetchEpisodes,
+  });
+
+  useEffect(() => {
+    if (episodes.length > 0 && !selectedEpisodeId) {
+      setSelectedEpisodeId(String(episodes[0].id));
+    }
+  }, [episodes, selectedEpisodeId]);
+
+  const { data: episodeClips } = useQuery({
+    queryKey: ["studioClips", selectedEpisodeId],
+    queryFn: () => fetchClips(selectedEpisodeId),
+    enabled: !!selectedEpisodeId,
+  });
+
+  useEffect(() => {
+    if (episodeClips && episodeClips.length > 0) {
+      const mapped: StudioClip[] = episodeClips.map((c, idx) => {
+        const st = parseTimestampToSeconds(c.start_time) || idx * 45 + 15;
+        const et = parseTimestampToSeconds(c.end_time) || st + 45;
+        return {
+          id: String(c.id),
+          title: c.title || c.text.slice(0, 56),
+          hook: c.text,
+          quote: c.quote || c.reason || c.text,
+          startTime: st,
+          endTime: Math.max(st + 10, et),
+          viralScore: c.viral_score || 94 - idx * 3,
+          reason: c.reason || "High-retention moment grounded in transcript.",
+          status: c.status || "pending",
+        };
+      });
+      const finalClips = importedSocialClipRef.current
+        ? [importedSocialClipRef.current, ...mapped]
+        : mapped;
+      setClips(finalClips);
+      setSelectedClipId(finalClips[0].id);
+      setEditableTitle(finalClips[0].title);
+      setEditableCaption(finalClips[0].hook);
+      setRenderedVideoUrl(null);
+    }
+  }, [episodeClips]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const activeClip = clips.find((c) => c.id === selectedClipId) || clips[0];
 
-  const handleSelectClip = (clip: StudioClip) => {
-    setSelectedClipId(clip.id);
-    setEditableTitle(clip.title);
-    setEditableCaption(clip.hook);
+  const stopSpeechPreview = () => {
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
     setIsPlaying(false);
   };
 
-  const handleUpdateStatus = (id: string, newStatus: StudioClip["status"]) => {
+  const togglePlayPreview = () => {
+    if (isPlaying) {
+      stopSpeechPreview();
+      return;
+    }
+    setIsPlaying(true);
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(editableCaption || activeClip.hook);
+      utter.rate = 1.0;
+      utter.onend = () => setIsPlaying(false);
+      utter.onerror = () => setIsPlaying(false);
+      window.speechSynthesis.speak(utter);
+    } else {
+      setTimeout(() => setIsPlaying(false), 5000);
+    }
+  };
+
+  const handleSelectClip = (clip: StudioClip) => {
+    stopSpeechPreview();
+    setSelectedClipId(clip.id);
+    setEditableTitle(clip.title);
+    setEditableCaption(clip.hook);
+    setRenderedVideoUrl(null);
+  };
+
+  const handleUpdateStatus = async (id: string, newStatus: StudioClip["status"]) => {
     setClips((prev) =>
       prev.map((c) => (c.id === id ? { ...c, status: newStatus } : c))
     );
+    try {
+      await updateClipStatus(id, newStatus);
+      queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["clips"] });
+    } catch {
+      // local state already updated gracefully
+    }
     showToast(
       newStatus === "approved" ? "Clip approved for publishing!" : "Clip rejected from queue",
       newStatus === "approved" ? "success" : "info"
@@ -142,11 +277,15 @@ export default function ClipStudioPage() {
 
       clearInterval(interval);
       setExportProgress(100);
+      const fullDownloadUrl = res.download_url.startsWith("http")
+        ? res.download_url
+        : `${BACKEND_ORIGIN}${res.download_url}`;
+      setRenderedVideoUrl(fullDownloadUrl);
       showToast(`MP4 Render complete! Starting download...`, "success");
 
-      // Trigger actual browser download
+      // Trigger actual browser download from FastAPI backend origin
       const link = document.createElement("a");
-      link.href = res.download_url;
+      link.href = fullDownloadUrl;
       link.download = res.filename;
       document.body.appendChild(link);
       link.click();
@@ -176,25 +315,44 @@ export default function ClipStudioPage() {
           </p>
         </div>
 
-        {/* Export Button */}
-        <button
-          type="button"
-          onClick={handleExportClip}
-          disabled={isExporting}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-glow transition-all disabled:opacity-50"
-        >
-          {isExporting ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Rendering FFmpeg ({exportProgress}%)...</span>
-            </>
-          ) : (
-            <>
-              <Download className="w-4 h-4" />
-              <span>Export {aspectRatio} Clip (MP4)</span>
-            </>
+        {/* Episode Selector + Export Button */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {episodes.length > 0 && (
+            <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 shadow-sm">
+              <Radio className="w-4 h-4 text-purple-400 shrink-0" />
+              <select
+                value={selectedEpisodeId}
+                onChange={(e) => setSelectedEpisodeId(e.target.value)}
+                className="bg-transparent text-xs font-semibold text-zinc-800 dark:text-zinc-200 focus:outline-none cursor-pointer max-w-[230px] truncate"
+              >
+                {episodes.map((ep) => (
+                  <option key={ep.id} value={String(ep.id)} className="bg-white dark:bg-zinc-900">
+                    {ep.title} ({formatDurationDisplay(ep.duration)})
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
-        </button>
+
+          <button
+            type="button"
+            onClick={handleExportClip}
+            disabled={isExporting}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-glow transition-all disabled:opacity-50"
+          >
+            {isExporting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Rendering MP4 ({exportProgress}%)...</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                <span>Export {aspectRatio} Clip (MP4)</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -332,7 +490,7 @@ export default function ClipStudioPage() {
           </div>
 
           {/* Video Player Box */}
-          <div className="p-6 rounded-3xl bg-zinc-950 border border-zinc-800 shadow-2xl flex flex-col items-center justify-center relative overflow-hidden min-h-[380px]">
+          <div className="p-6 rounded-3xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xl flex flex-col items-center justify-center relative overflow-hidden min-h-[380px]">
             {/* Background Canvas representation */}
             <div
               className={`relative rounded-2xl overflow-hidden bg-gradient-to-b from-zinc-900 via-purple-950/30 to-zinc-900 border border-zinc-700/60 shadow-2xl transition-all duration-300 flex flex-col justify-between p-4 ${
@@ -363,10 +521,10 @@ export default function ClipStudioPage() {
                     : "mt-auto mb-3"
                 }`}
               >
-                <div className="inline-block px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur-md border border-purple-500/30 shadow-lg">
+                <div className="inline-block max-w-full px-3 py-2 rounded-xl bg-black/80 backdrop-blur-md border border-purple-500/30 shadow-lg">
                   <p
                     style={{
-                      fontSize: `${fontSize}px`,
+                      fontSize: fontSize === 18 ? "12px" : fontSize === 24 ? "14px" : "16px",
                       color:
                         fontColor === "yellow"
                           ? "#facc15"
@@ -376,7 +534,7 @@ export default function ClipStudioPage() {
                           ? "#c084fc"
                           : "#ffffff",
                     }}
-                    className="font-extrabold tracking-wide uppercase leading-tight drop-shadow-md"
+                    className="font-extrabold tracking-wide uppercase leading-snug drop-shadow-md line-clamp-5 break-words"
                   >
                     {editableCaption || activeClip.hook}
                   </p>
@@ -398,13 +556,26 @@ export default function ClipStudioPage() {
             </div>
 
             {/* Play/Pause Button on Video */}
-            <button
-              onClick={() => setIsPlaying(!isPlaying)}
-              className="mt-4 flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-glow transition-all"
-            >
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              <span>{isPlaying ? "Pause Preview" : "Play Clip"}</span>
-            </button>
+            <div className="mt-4 flex items-center gap-3">
+              <button
+                onClick={togglePlayPreview}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-glow transition-all"
+              >
+                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                <span>{isPlaying ? "Pause Voice Preview" : "Play Clip"}</span>
+              </button>
+              {renderedVideoUrl && (
+                <a
+                  href={renderedVideoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 text-xs font-semibold transition-all"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Open Rendered MP4</span>
+                </a>
+              )}
+            </div>
           </div>
 
           {/* Subtitle & Caption Styling Controls (Part 2) */}

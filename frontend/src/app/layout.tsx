@@ -16,7 +16,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
-      <body className="antialiased font-sans bg-[#080B18] text-[#F8FAFC]">
+      <body className="antialiased font-sans bg-slate-50 dark:bg-[#080B18] text-slate-900 dark:text-[#F8FAFC] transition-colors duration-200">
         <Providers>
           <AppLayout>{children}</AppLayout>
         </Providers>

@@ -10,7 +10,7 @@ import {
   Check 
 } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
-import { fetchExportedClips } from "@/lib/api";
+import { BACKEND_ORIGIN, fetchExportedClips } from "@/lib/api";
 
 interface ExportFile {
   id: string;
@@ -97,10 +97,18 @@ export default function ExportCenterPage() {
     });
   }, []);
 
+  const resolveFullUrl = (downloadUrl: string) => {
+    if (downloadUrl === "#" || downloadUrl.startsWith("http")) return downloadUrl;
+    return `${BACKEND_ORIGIN}${downloadUrl}`;
+  };
+
   const handleDownload = (file: ExportFile) => {
     if (file.downloadUrl === "#") {
-      const blob = new Blob([`# ${file.name}\nExported from Podcast Repurposer`], {
-        type: "text/plain",
+      const contentBody = file.name.endsWith(".json")
+        ? JSON.stringify({ project: "AI Podcast Repurposer", file: file.name, exported_at: new Date().toISOString() }, null, 2)
+        : `# ${file.name}\n\nGenerated & exported from AI Podcast Repurposer Studio.`;
+      const blob = new Blob([contentBody], {
+        type: file.name.endsWith(".json") ? "application/json" : "text/markdown",
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -110,7 +118,7 @@ export default function ExportCenterPage() {
       URL.revokeObjectURL(url);
     } else {
       const a = document.createElement("a");
-      a.href = file.downloadUrl;
+      a.href = resolveFullUrl(file.downloadUrl);
       a.download = file.name;
       document.body.appendChild(a);
       a.click();
@@ -120,11 +128,15 @@ export default function ExportCenterPage() {
   };
 
   const handleCopyLink = (file: ExportFile) => {
-    navigator.clipboard.writeText(window.location.origin + file.downloadUrl);
+    const full = file.downloadUrl === "#" ? window.location.href : resolveFullUrl(file.downloadUrl);
+    navigator.clipboard.writeText(full);
     setCopiedId(file.id);
     showToast("Download link copied to clipboard", "success");
     setTimeout(() => setCopiedId(null), 2000);
   };
+
+  const videoCount = exports.filter((f) => f.format.includes("MP4")).length;
+  const docCount = exports.length - videoCount;
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-slide-up pb-16">
@@ -161,7 +173,7 @@ export default function ExportCenterPage() {
           </div>
           <div>
             <span className="text-xs text-zinc-400">Rendered Video Clips</span>
-            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">2 MP4 Videos</h3>
+            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">{videoCount} MP4 Videos</h3>
           </div>
         </div>
 
@@ -171,7 +183,7 @@ export default function ExportCenterPage() {
           </div>
           <div>
             <span className="text-xs text-zinc-400">Reports & Transcripts</span>
-            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">2 Documents</h3>
+            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">{docCount} Documents</h3>
           </div>
         </div>
 

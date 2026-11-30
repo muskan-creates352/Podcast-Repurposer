@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Sparkles, 
   Copy, 
@@ -18,20 +19,26 @@ import {
   Video,
   Layers,
   CheckCircle2,
-  AlertCircle,
-  ThumbsUp,
   Wand2,
   ChevronLeft,
   ChevronRight,
-  TrendingUp,
   Target,
   ArrowRight,
-  Volume2
+  Volume2,
+  Radio,
 } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
-import { downloadFile } from "@/lib/utils";
-import { auditContentQuality, refineContentApi, fetchEpisodeStrategy, StrategyRecommendation } from "@/lib/api";
+import { downloadFile, formatDurationDisplay } from "@/lib/utils";
+import {
+  auditContentQuality,
+  refineContentApi,
+  fetchEpisodeStrategy,
+  fetchEpisodes,
+  generateStudioContent,
+  StrategyRecommendation,
+} from "@/lib/api";
 import { ListenPlayer } from "@/components/audio/ListenPlayer";
+import { FormattedText } from "@/components/ui/FormattedText";
 
 type ContentFormat = 
   | "instagram_caption"
@@ -426,6 +433,7 @@ Studio me check karein: [Link]`,
 export default function ContentStudioPage() {
   const { showToast } = useToast();
 
+  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string>("");
   const [selectedFormat, setSelectedFormat] = useState<ContentFormat>("instagram_caption");
   const [tone, setTone] = useState<"professional" | "engaging" | "provocative" | "casual">("engaging");
   const [language, setLanguage] = useState<"en" | "hi" | "hinglish">("en");
@@ -436,6 +444,50 @@ export default function ContentStudioPage() {
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [showStrategyModal, setShowStrategyModal] = useState(false);
   const [showListenPlayer, setShowListenPlayer] = useState(false);
+  const skipNextAutoGenerateRef = React.useRef(false);
+
+  // Hydrate draft sent from Social Video Analyzer's Repurposed Content Studio
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const raw = sessionStorage.getItem("social_repurposed_import");
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as {
+        format?: ContentFormat;
+        text?: string;
+        language?: "en" | "hi" | "hinglish";
+        title?: string;
+      };
+      sessionStorage.removeItem("social_repurposed_import");
+      if (parsed.format && FORMATS.some((f) => f.id === parsed.format)) {
+        setSelectedFormat(parsed.format);
+      }
+      if (parsed.language) {
+        setLanguage(parsed.language);
+      }
+      if (parsed.text) {
+        skipNextAutoGenerateRef.current = true;
+        setCustomText(parsed.text);
+        showToast(
+          `Loaded "${parsed.title || "Social Video"}" draft into Content Studio!`,
+          "success"
+        );
+      }
+    } catch {
+      sessionStorage.removeItem("social_repurposed_import");
+    }
+  }, [showToast]);
+
+  const { data: episodes = [] } = useQuery({
+    queryKey: ["episodes"],
+    queryFn: fetchEpisodes,
+  });
+
+  useEffect(() => {
+    if (episodes.length > 0 && !selectedEpisodeId) {
+      setSelectedEpisodeId(String(episodes[0].id));
+    }
+  }, [episodes, selectedEpisodeId]);
 
   // Quality Audit state
   const [auditScores, setAuditScores] = useState({
@@ -494,6 +546,56 @@ export default function ContentStudioPage() {
   const defaultText = CONTENT_BODIES[selectedFormat]?.[language] || CONTENT_BODIES.instagram_caption.en;
   const displayText = customText !== null ? customText : defaultText;
 
+  // Load strategy recommendations for selected episode
+  useEffect(() => {
+    if (!selectedEpisodeId) return;
+    fetchEpisodeStrategy(selectedEpisodeId)
+      .then((data) => {
+        if (data?.recommendations && data.recommendations.length > 0) {
+          setStrategyRecs(data.recommendations);
+        }
+      })
+      .catch(() => {});
+  }, [selectedEpisodeId]);
+
+  // Dynamically generate episode-grounded content when Episode, Format, Tone, or Language changes
+  useEffect(() => {
+    if (!selectedEpisodeId) return;
+    if (skipNextAutoGenerateRef.current) {
+      skipNextAutoGenerateRef.current = false;
+      return;
+    }
+    let cancelled = false;
+    setIsRegenerating(true);
+    generateStudioContent(selectedEpisodeId, selectedFormat, tone, language)
+      .then((res) => {
+        if (!cancelled && res.generated_text) {
+          setCustomText(res.generated_text);
+          setActiveSlideIndex(0);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCustomText(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsRegenerating(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedEpisodeId, selectedFormat, tone, language]);
+
+  // Live Quality Audit whenever content changes
+  useEffect(() => {
+    if (!displayText.trim()) return;
+    const timer = setTimeout(() => {
+      auditContentQuality(displayText, selectedFormat)
+        .then((res) => setAuditScores(res))
+        .catch(() => {});
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [displayText, selectedFormat]);
+
   // Split carousel slides if active format is carousel_slides
   const carouselSlides = React.useMemo(() => {
     if (selectedFormat !== "carousel_slides") return [];
@@ -518,13 +620,23 @@ export default function ContentStudioPage() {
     showToast(`Downloaded ${selectedFormat}.txt`, "success");
   };
 
-  const handleRegenerate = () => {
+  const handleRegenerate = async () => {
     setIsRegenerating(true);
-    setTimeout(() => {
-      setIsRegenerating(false);
+    try {
+      const res = await generateStudioContent(
+        selectedEpisodeId || "1",
+        selectedFormat,
+        tone,
+        language
+      );
+      setCustomText(res.generated_text);
+      showToast(`Regenerated ${activeFormatDef.name} for "${res.episode_title}"`, "success");
+    } catch {
       setCustomText(null);
-      showToast(`Regenerated ${activeFormatDef.name} with ${tone} tone (${language.toUpperCase()})`, "success");
-    }, 800);
+      showToast(`Regenerated ${activeFormatDef.name} (${tone} tone, ${language.toUpperCase()})`, "success");
+    } finally {
+      setIsRegenerating(false);
+    }
   };
 
   const handleQuickRefine = async (
@@ -572,30 +684,52 @@ export default function ContentStudioPage() {
         </div>
 
         {/* Global Toolbar */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          {episodes.length > 0 && (
+            <div className="flex items-center gap-2 bg-white dark:bg-[#171E35] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 shadow-sm">
+              <Radio className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+              <select
+                value={selectedEpisodeId}
+                onChange={(e) => setSelectedEpisodeId(e.target.value)}
+                className="bg-transparent text-xs font-semibold text-zinc-800 dark:text-zinc-200 focus:outline-none cursor-pointer max-w-[170px] truncate"
+              >
+                {episodes.map((ep) => (
+                  <option key={ep.id} value={String(ep.id)} className="bg-white dark:bg-zinc-900">
+                    {ep.title} ({formatDurationDisplay(ep.duration)})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setShowStrategyModal(!showStrategyModal)}
-            className="px-3.5 py-2 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-400 hover:bg-purple-500/20 text-xs font-semibold transition-all flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-400 hover:bg-purple-500/20 text-xs font-semibold transition-all flex items-center gap-1.5 shrink-0"
           >
             <Target className="w-3.5 h-3.5 text-purple-400" />
-            <span>AI Strategy Blueprint</span>
+            <span>AI Strategy</span>
           </button>
-          <button
-            type="button"
-            onClick={handleDownloadTxt}
-            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            Export .TXT
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadMd}
-            className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-glow transition-all flex items-center gap-1.5"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Download .MD</span>
-          </button>
+
+          <div className="flex items-center rounded-xl bg-zinc-100 dark:bg-zinc-800/80 p-0.5 border border-zinc-200 dark:border-zinc-700/60 shrink-0">
+            <button
+              type="button"
+              onClick={handleDownloadMd}
+              className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5"
+              title="Download Markdown Document"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download .MD</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadTxt}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors"
+              title="Download Plain Text"
+            >
+              .TXT
+            </button>
+          </div>
         </div>
       </div>
 
@@ -950,14 +1084,14 @@ export default function ContentStudioPage() {
                   <button
                     disabled={activeSlideIndex === 0}
                     onClick={() => setActiveSlideIndex((prev) => Math.max(0, prev - 1))}
-                    className="p-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 disabled:opacity-40 hover:text-white transition-colors"
+                    className="p-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 disabled:opacity-40 hover:text-white transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     disabled={activeSlideIndex === carouselSlides.length - 1}
                     onClick={() => setActiveSlideIndex((prev) => Math.min(carouselSlides.length - 1, prev + 1))}
-                    className="p-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 disabled:opacity-40 hover:text-white transition-colors"
+                    className="p-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 disabled:opacity-40 hover:text-white transition-colors"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -998,8 +1132,8 @@ export default function ContentStudioPage() {
                 className="w-full p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 font-sans text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             ) : (
-              <div className="p-4 rounded-2xl bg-zinc-50/70 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/60 font-sans text-xs sm:text-sm text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed select-text">
-                {displayText}
+              <div className="p-4 rounded-2xl bg-zinc-50/70 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/60 font-sans text-xs sm:text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed select-text">
+                <FormattedText text={displayText} />
               </div>
             )}
           </div>

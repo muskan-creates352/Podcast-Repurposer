@@ -7,12 +7,8 @@ import {
   Play,
   Clock,
   Sparkles,
-  Bookmark,
-  MessageSquare,
-  HelpCircle,
-  Lightbulb,
 } from "lucide-react";
-import { fetchSmartTimeline, TimelineSegment } from "@/lib/api";
+import { fetchSmartTimeline } from "@/lib/api";
 
 interface SmartTimelineSectionProps {
   episodeId: string | number;
@@ -59,7 +55,7 @@ export function SmartTimelineSection({
         </div>
 
         {timelineData && (
-          <span className="text-xs font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl">
+          <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 rounded-xl">
             {timelineData.segments.length} Semantic Chapters
           </span>
         )}
@@ -92,7 +88,7 @@ export function SmartTimelineSection({
                   className={`absolute left-3 top-5 w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all ${
                     isCurrentlyPlaying
                       ? "bg-purple-500 border-white ring-4 ring-purple-500/30"
-                      : "bg-zinc-900 border-zinc-600 group-hover:border-purple-400"
+                      : "bg-zinc-100 dark:bg-zinc-900 border-zinc-300 dark:border-zinc-600 group-hover:border-purple-400"
                   }`}
                 >
                   <div

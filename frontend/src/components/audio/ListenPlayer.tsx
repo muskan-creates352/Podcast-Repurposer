@@ -508,7 +508,7 @@ export function ListenPlayer({
             type="button"
             onClick={() => handleSkip(-10)}
             disabled={isGenerating}
-            className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-40"
+            className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-40"
             title="Rewind 10s"
           >
             <Rewind className="w-4 h-4" />
@@ -517,7 +517,7 @@ export function ListenPlayer({
             type="button"
             onClick={() => handleSkip(10)}
             disabled={isGenerating}
-            className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-40"
+            className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-40"
             title="Skip forward 10s"
           >
             <FastForward className="w-4 h-4" />
@@ -530,7 +530,7 @@ export function ListenPlayer({
             type="button"
             onClick={handleReplay}
             disabled={isGenerating}
-            className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-40"
+            className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-40"
             title="Replay from start"
           >
             <RotateCcw className="w-4 h-4" />
@@ -556,7 +556,7 @@ export function ListenPlayer({
             type="button"
             onClick={handleStop}
             disabled={isGenerating}
-            className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 transition-colors disabled:opacity-40"
+            className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-rose-500 hover:bg-zinc-800 transition-colors disabled:opacity-40"
             title="Stop audio"
           >
             <Square className="w-4 h-4" />

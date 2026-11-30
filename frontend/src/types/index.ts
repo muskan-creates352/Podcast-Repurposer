@@ -14,6 +14,8 @@ export interface Episode {
   duration: string;
   created_at: string;
   progress: number;
+  file_name?: string;
+  media_url?: string;
 }
 
 export type ClipStatus = 'pending' | 'approved' | 'rejected';
@@ -62,7 +64,6 @@ export interface TranscriptSegment {
   text: string;
   confidence?: number;
   low_confidence?: boolean;
-  confidence?: number;
 }
 
 export interface Transcript {

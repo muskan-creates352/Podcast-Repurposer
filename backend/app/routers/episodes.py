@@ -1,3 +1,4 @@
+import os
 from typing import List, Optional
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status, BackgroundTasks
 from sqlalchemy.orm import Session
@@ -21,6 +22,14 @@ from app.ai.workflow import run_langgraph_pipeline
 router = APIRouter(prefix="/episodes", tags=["Episodes"])
 
 
+def _serialize_episode(ep: Episode) -> EpisodeResponse:
+    resp = EpisodeResponse.model_validate(ep)
+    if ep.file_path and os.path.exists(ep.file_path):
+        stored_name = os.path.basename(ep.file_path)
+        resp.media_url = f"/api/uploads/{stored_name}"
+    return resp
+
+
 @router.post("", response_model=EpisodeResponse, status_code=status.HTTP_201_CREATED)
 async def upload_episode(
     file: UploadFile = File(..., description="Podcast audio or video recording file"),
@@ -32,7 +41,7 @@ async def upload_episode(
     with initial status 'uploaded' and progress 0.
     """
     episode = create_episode_from_upload(db=db, file=file, title=title)
-    return EpisodeResponse.model_validate(episode)
+    return _serialize_episode(episode)
 
 
 @router.get("", response_model=List[EpisodeResponse])
@@ -45,7 +54,7 @@ def list_episodes(
     Retrieve all podcast episodes sorted by recency.
     """
     episodes = get_episodes(db, skip=skip, limit=limit)
-    return [EpisodeResponse.model_validate(ep) for ep in episodes]
+    return [_serialize_episode(ep) for ep in episodes]
 
 
 def resolve_id(db: Session, raw_id: str) -> int:
@@ -76,7 +85,7 @@ def get_episode(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Episode {id} not found",
         )
-    return EpisodeResponse.model_validate(episode)
+    return _serialize_episode(episode)
 
 
 @router.get("/{id}/transcript", response_model=TranscriptResponse)

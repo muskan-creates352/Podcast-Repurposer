@@ -17,7 +17,7 @@ export default function NotFound() {
   }, [router]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-zinc-950 text-zinc-100">
+    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100">
       <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white shadow-glow mb-6">
         <Sparkles className="w-8 h-8" />
       </div>

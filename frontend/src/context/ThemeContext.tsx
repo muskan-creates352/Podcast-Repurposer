@@ -19,7 +19,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     try {
       const savedTheme = (localStorage.getItem("theme") as Theme | null) || "dark";
       setThemeState(savedTheme);
-      document.documentElement.classList.toggle("dark", savedTheme === "dark");
+      if (savedTheme === "dark") {
+        document.documentElement.classList.add("dark");
+        document.documentElement.classList.remove("light");
+      } else {
+        document.documentElement.classList.remove("dark");
+        document.documentElement.classList.add("light");
+      }
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      document.documentElement.style.colorScheme = savedTheme;
     } catch {
       document.documentElement.classList.add("dark");
     }
@@ -32,7 +40,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
-    document.documentElement.classList.toggle("dark", newTheme === "dark");
+    if (newTheme === "dark") {
+      document.documentElement.classList.add("dark");
+      document.documentElement.classList.remove("light");
+    } else {
+      document.documentElement.classList.remove("dark");
+      document.documentElement.classList.add("light");
+    }
+    document.documentElement.setAttribute("data-theme", newTheme);
+    document.documentElement.style.colorScheme = newTheme;
   };
 
   const toggleTheme = () => {

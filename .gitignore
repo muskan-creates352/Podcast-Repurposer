@@ -49,10 +49,12 @@ ENV/
 *.sqlite3
 *.backup
 
-# Uploaded Files
+# Uploaded Files & Video Exports
 uploads/
 backend/uploads/*
 !backend/uploads/.gitkeep
+backend/exports/*.mp4
+!backend/exports/.gitkeep
 
 # Testing & Coverage
 .pytest_cache/

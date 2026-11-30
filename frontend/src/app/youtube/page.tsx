@@ -17,7 +17,6 @@ import {
   Headphones,
   BookOpen,
   MessageSquare,
-  Play,
   Send
 } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
@@ -467,7 +466,7 @@ export default function YouTubeImportPage() {
           <div className="pt-6 border-t border-zinc-100 dark:border-zinc-800 space-y-6 animate-slide-up">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               {/* Thumbnail / Iframe preview */}
-              <div className="md:col-span-5 relative aspect-video rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-900 shadow-md group">
+              <div className="md:col-span-5 relative aspect-video rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-black shadow-md group">
                 <iframe
                   src={`https://www.youtube.com/embed/${metadata.videoId}`}
                   title="YouTube video player"
@@ -603,7 +602,7 @@ export default function YouTubeImportPage() {
           </div>
 
           {/* Unified Video Workspace Modes: WATCH | READ | LISTEN | ASK AI */}
-          <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-zinc-900 border border-zinc-800">
+          <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
             <button
               type="button"
               onClick={() => setWorkspaceMode("watch")}
@@ -672,7 +671,7 @@ export default function YouTubeImportPage() {
 
               {/* Clickable Chapter Markers */}
               {intelligence.chapters && intelligence.chapters.length > 0 && (
-                <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                <div className="p-4 rounded-2xl bg-zinc-100/80 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-purple-400 block">
                     Interactive Chapter Markers:
                   </span>
@@ -680,7 +679,7 @@ export default function YouTubeImportPage() {
                     {intelligence.chapters.map((ch, i) => (
                       <div
                         key={i}
-                        className="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800/80 flex items-center justify-between text-xs"
+                        className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between text-xs"
                       >
                         <span className="font-semibold text-zinc-200 truncate">{ch.title}</span>
                         <span className="font-mono text-[10px] text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/20">
@@ -712,7 +711,7 @@ export default function YouTubeImportPage() {
 
           {/* Mode 4: ASK AI ABOUT VIDEO */}
           {workspaceMode === "ask_ai" && (
-            <div className="p-6 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-purple-400" />
@@ -733,7 +732,7 @@ export default function YouTubeImportPage() {
                       <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-200 font-medium">
                         You: {chat.q}
                       </div>
-                      <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-300 leading-relaxed">
+                      <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 leading-relaxed">
                         <strong className="text-purple-400 block mb-0.5">AI Answer:</strong>
                         <span>{chat.a}</span>
                         {chat.timestamp && (
@@ -774,7 +773,7 @@ export default function YouTubeImportPage() {
                   value={chatQuery}
                   onChange={(e) => setChatQuery(e.target.value)}
                   placeholder="Ask a question about this video..."
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
                 <button
                   type="submit"

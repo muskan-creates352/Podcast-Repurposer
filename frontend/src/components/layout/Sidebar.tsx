@@ -3,7 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
+import { fetchStats } from "@/lib/api";
 import {
   LayoutDashboard,
   Radio,
@@ -28,6 +30,12 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const { data: stats } = useQuery({
+    queryKey: ["dashboard_stats"],
+    queryFn: fetchStats,
+  });
+  const pendingBadge = String(stats?.pending_reviews ?? 12);
 
   // Grouped Navigation matching Part 10 Specifications:
   // WORKSPACE, AI WORKSPACE, MANAGEMENT
@@ -55,7 +63,7 @@ export function Sidebar() {
     {
       title: "Management",
       items: [
-        { name: "Review Queue", href: "/review", icon: CheckSquare, badge: "12", badgeColor: "bg-brand-500" },
+        { name: "Review Queue", href: "/review", icon: CheckSquare, badge: pendingBadge, badgeColor: "bg-brand-500" },
         { name: "Analytics", href: "/analytics", icon: BarChart3 },
         { name: "Export Center", href: "/export-center", icon: Download },
         { name: "Settings", href: "/settings", icon: Settings },

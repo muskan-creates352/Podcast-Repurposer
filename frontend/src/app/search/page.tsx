@@ -1008,7 +1008,7 @@ function SearchArchiveContent() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5">
                       {/* Context-aware Episode Cover Thumbnail */}
-                      <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-zinc-900 shrink-0 border border-brand-500/30 shadow-sm">
+                      <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 dark:bg-zinc-900 shrink-0 border border-brand-500/30 shadow-sm">
                         <img
                           src={assets.coverImage}
                           alt={res.episode_title}

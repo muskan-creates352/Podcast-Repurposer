@@ -4,10 +4,8 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookMarked,
-  Volume2,
   Clock,
   Sparkles,
-  HelpCircle,
   Headphones,
 } from "lucide-react";
 import { fetchPodcastVocabulary, VocabularyTerm } from "@/lib/api";
@@ -51,7 +49,7 @@ export function VocabularySection({ episodeId, onSeek }: VocabularySectionProps)
         </div>
 
         {vocabData && (
-          <span className="text-xs font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl">
+          <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 rounded-xl">
             {vocabData.total_terms} Terms Extracted
           </span>
         )}

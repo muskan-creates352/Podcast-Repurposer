@@ -20,7 +20,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#080B18] text-zinc-400 gap-2">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#080B18] text-zinc-500 dark:text-zinc-400 gap-2">
         <Loader2 className="w-5 h-5 animate-spin text-brand-500" />
         <span className="text-xs font-medium">Initializing workspace...</span>
       </div>
@@ -33,7 +33,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#080B18] text-[#F8FAFC]">
+    <div className="min-h-screen flex bg-slate-50 dark:bg-[#080B18] text-slate-900 dark:text-[#F8FAFC] transition-colors duration-200">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Topbar />

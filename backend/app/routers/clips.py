@@ -96,16 +96,19 @@ def list_exports():
     files = []
     if EXPORTS_DIR.exists():
         for f in sorted(EXPORTS_DIR.glob("*.mp4"), key=os.path.getmtime, reverse=True):
-            size_mb = round(f.stat().st_size / (1024 * 1024), 2)
+            stat = f.stat()
+            size_mb = round(stat.st_size / (1024 * 1024), 2)
             files.append({
                 "id": f.name,
                 "name": f.name,
-                "format": "MP4 Video",
-                "size": f"{size_mb} MB",
+                "filename": f.name,
+                "format": "MP4 Video (9:16)" if "9x16" in f.name else ("MP4 Video (16:9)" if "16x9" in f.name else "MP4 Video (1:1)"),
+                "size": f"{max(size_mb, 0.05)} MB",
+                "size_bytes": stat.st_size,
                 "download_url": f"/api/exports/{f.name}",
-                "created_at": f.stat().st_mtime,
+                "created_at": str(int(stat.st_mtime)),
             })
-    return files
+    return {"exports": files, "total": len(files)}
 
 
 @router.get("/exports/{filename}")

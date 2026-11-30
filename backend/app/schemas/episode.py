@@ -24,6 +24,7 @@ class EpisodeResponse(BaseModel):
     """
     Exact API Contract:
     Episode: { id, title, status, duration, created_at, progress }
+    Plus optional file_name / media_url for real browser audio/video playback.
     """
     id: int
     title: str
@@ -31,5 +32,7 @@ class EpisodeResponse(BaseModel):
     duration: float
     created_at: datetime
     progress: int
+    file_name: Optional[str] = None
+    media_url: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)

@@ -75,6 +75,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount uploaded media directory under /api/uploads for real audio/video streaming
+os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+app.mount(f"{settings.API_PREFIX}/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+
 # Mount API Routers under /api prefix
 app.include_router(auth_router, prefix=settings.API_PREFIX)
 app.include_router(episodes_router, prefix=settings.API_PREFIX)

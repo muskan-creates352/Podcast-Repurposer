@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { fetchEpisodes, fetchPodcastInsights } from "@/lib/api";
+import { formatDurationDisplay } from "@/lib/utils";
+import { FormattedText } from "@/components/ui/FormattedText";
+import { ListenPlayer } from "@/components/audio/ListenPlayer";
 import { useToast } from "@/context/ToastContext";
 import {
   Brain,
@@ -29,17 +32,32 @@ export default function PodcastInsightsPage() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string>("ep_01");
+  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string>("");
   const [selectedLanguage, setSelectedLanguage] = useState<string>("en");
   const [activeSummaryTab, setActiveSummaryTab] = useState<"30s" | "1m" | "detailed">("30s");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [topicSearch, setTopicSearch] = useState<string>("");
+  const [showListenInsights, setShowListenInsights] = useState<boolean>(false);
 
   // Fetch episodes for dropdown
   const { data: episodes = [] } = useQuery({
     queryKey: ["episodes"],
     queryFn: fetchEpisodes,
   });
+
+  // Sync selectedEpisodeId to first available episode in DB so dropdown & insights always match
+  useEffect(() => {
+    if (episodes.length > 0) {
+      const exists = episodes.some((ep) => String(ep.id) === String(selectedEpisodeId));
+      if (!selectedEpisodeId || !exists) {
+        setSelectedEpisodeId(String(episodes[0].id));
+      }
+    } else if (!selectedEpisodeId) {
+      setSelectedEpisodeId("1");
+    }
+  }, [episodes, selectedEpisodeId]);
+
+  const effectiveEpisodeId = selectedEpisodeId || (episodes[0] ? String(episodes[0].id) : "1");
 
   // Fetch insights for the selected episode and language
   const {
@@ -48,8 +66,9 @@ export default function PodcastInsightsPage() {
     isRefetching,
     refetch,
   } = useQuery({
-    queryKey: ["podcastInsights", selectedEpisodeId, selectedLanguage],
-    queryFn: () => fetchPodcastInsights(selectedEpisodeId, selectedLanguage),
+    queryKey: ["podcastInsights", effectiveEpisodeId, selectedLanguage],
+    queryFn: () => fetchPodcastInsights(effectiveEpisodeId, selectedLanguage),
+    enabled: !!effectiveEpisodeId,
   });
 
   const handleCopy = (text: string, key: string) => {
@@ -63,7 +82,7 @@ export default function PodcastInsightsPage() {
 
   const handleSeek = (timestamp: string) => {
     // Navigate to episode page with timestamp query
-    router.push(`/episodes/${selectedEpisodeId}?seek=${encodeURIComponent(timestamp)}`);
+    router.push(`/episodes/${effectiveEpisodeId}?seek=${encodeURIComponent(timestamp)}`);
   };
 
   const handleExportMarkdown = () => {
@@ -138,18 +157,18 @@ export default function PodcastInsightsPage() {
           <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-1.5 shadow-sm">
             <Radio className="w-4 h-4 text-zinc-400" />
             <select
-              value={selectedEpisodeId}
+              value={effectiveEpisodeId}
               onChange={(e) => setSelectedEpisodeId(e.target.value)}
-              className="bg-transparent text-xs font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none cursor-pointer pr-2"
+              className="bg-transparent text-xs font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none cursor-pointer pr-2 max-w-[260px] truncate"
             >
               {episodes.length > 0 ? (
                 episodes.map((ep) => (
-                  <option key={ep.id} value={ep.id} className="bg-white dark:bg-zinc-900">
-                    {ep.title} ({ep.duration || "24:10"})
+                  <option key={ep.id} value={String(ep.id)} className="bg-white dark:bg-zinc-900">
+                    {ep.title} ({formatDurationDisplay(ep.duration)})
                   </option>
                 ))
               ) : (
-                <option value="ep_01" className="bg-white dark:bg-zinc-900">
+                <option value="1" className="bg-white dark:bg-zinc-900">
                   Episode 1: Autonomous Multi-Agent Workflows
                 </option>
               )}
@@ -188,6 +207,14 @@ export default function PodcastInsightsPage() {
           </button>
 
           <button
+            onClick={() => setShowListenInsights(!showListenInsights)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-purple-500/30 bg-purple-500/10 text-xs font-semibold text-purple-600 dark:text-purple-300 hover:bg-purple-500/20 transition-colors shadow-sm"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{showListenInsights ? "Hide Voice" : "Listen AI"}</span>
+          </button>
+
+          <button
             onClick={() => {
               if (insights) {
                 handleCopy(insights.summaries.summary_1m, "quick-copy-all");
@@ -200,6 +227,14 @@ export default function PodcastInsightsPage() {
           </button>
         </div>
       </div>
+
+      {showListenInsights && insights && (
+        <ListenPlayer
+          title={`${insights.overview.podcast_title} — Audio Intelligence Brief`}
+          subtitle="Multi-Lingual Voice Narration"
+          text={`${insights.overview.explanation}\n\n${insights.summaries.summary_1m}`}
+        />
+      )}
 
       {isLoading || !insights ? (
         <div className="flex flex-col items-center justify-center py-24 space-y-4">
@@ -222,7 +257,7 @@ export default function PodcastInsightsPage() {
                 <h2 className="text-lg font-bold tracking-tight">Podcast at a Glance</h2>
               </div>
               <span className="text-xs text-zinc-400">
-                Episode runtime: <strong className="text-zinc-200">{insights.duration || "24:10"}</strong>
+                Episode runtime: <strong className="text-zinc-200">{formatDurationDisplay(insights.duration)}</strong>
               </span>
             </div>
 
@@ -432,10 +467,16 @@ export default function PodcastInsightsPage() {
                   </button>
                 </div>
 
-                <div className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed font-normal whitespace-pre-line">
-                  {activeSummaryTab === "30s" && insights.summaries.summary_30s}
-                  {activeSummaryTab === "1m" && insights.summaries.summary_1m}
-                  {activeSummaryTab === "detailed" && insights.summaries.summary_detailed}
+                <div className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed font-normal">
+                  <FormattedText
+                    text={
+                      activeSummaryTab === "30s"
+                        ? insights.summaries.summary_30s
+                        : activeSummaryTab === "1m"
+                        ? insights.summaries.summary_1m
+                        : insights.summaries.summary_detailed
+                    }
+                  />
                 </div>
               </div>
             </div>

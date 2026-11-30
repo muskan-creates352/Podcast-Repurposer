@@ -4,6 +4,8 @@ import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchEpisodes, fetchClips, fetchGeneratedContent, updateClipStatus, updateContentBody } from "@/lib/api";
+import { formatDurationDisplay } from "@/lib/utils";
+import { FormattedText } from "@/components/ui/FormattedText";
 import { useToast } from "@/context/ToastContext";
 import { Transcript } from "@/types";
 import {
@@ -31,8 +33,8 @@ function ReviewStudioContent() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
-  const episodeParam = searchParams.get("episode") || "1";
-  const [selectedEpisodeId, setSelectedEpisodeId] = useState(episodeParam);
+  const episodeParam = searchParams.get("episode") || "";
+  const [selectedEpisodeId, setSelectedEpisodeId] = useState(episodeParam || "1");
   const [activeTab, setActiveTab] = useState<"clips" | "blog" | "social" | "show_notes" | "transcript">("clips");
 
   // Fetch episodes list for the selector
@@ -40,6 +42,15 @@ function ReviewStudioContent() {
     queryKey: ["episodes"],
     queryFn: fetchEpisodes,
   });
+
+  useEffect(() => {
+    if (!episodeParam && episodes.length > 0) {
+      const exists = episodes.some((e) => String(e.id) === String(selectedEpisodeId));
+      if (!exists) {
+        setSelectedEpisodeId(String(episodes[0].id));
+      }
+    }
+  }, [episodeParam, episodes, selectedEpisodeId]);
 
   // Fetch clips for the selected episode
   const { data: clips = [], refetch: refetchClips } = useQuery({
@@ -177,7 +188,7 @@ function ReviewStudioContent() {
             </span>
           </div>
           <div className="flex items-center gap-4 text-zinc-400">
-            <span>Duration: <strong className="text-zinc-200">{currentEpisode.duration}</strong></span>
+            <span>Duration: <strong className="text-zinc-200">{formatDurationDisplay(currentEpisode.duration)}</strong></span>
             <span>Status: <strong className="text-brand-400 uppercase">{currentEpisode.status}</strong></span>
             <span>Progress: <strong className="text-emerald-400">{currentEpisode.progress}%</strong></span>
           </div>
@@ -409,8 +420,8 @@ function ReviewStudioContent() {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">
-            {blogItem?.body || "Generating blog post from episode transcript..."}
+          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed">
+            <FormattedText text={blogItem?.body || "Generating blog post from episode transcript..."} />
           </div>
         </div>
       )}
@@ -448,8 +459,8 @@ function ReviewStudioContent() {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">
-            {socialItem?.body || "Generating social captions from episode highlights..."}
+          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed">
+            <FormattedText text={socialItem?.body || "Generating social captions from episode highlights..."} />
           </div>
         </div>
       )}
@@ -487,8 +498,8 @@ function ReviewStudioContent() {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">
-            {showNotesItem?.body || "Generating show notes and chapter breakdown..."}
+          <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed">
+            <FormattedText text={showNotesItem?.body || "Generating show notes and chapter breakdown..."} />
           </div>
         </div>
       )}

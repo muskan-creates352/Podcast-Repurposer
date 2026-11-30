@@ -23,7 +23,7 @@ interface PodcastBriefSectionProps {
   onSeek?: (seconds: number) => void;
 }
 
-export function PodcastBriefSection({ brief, onSeek }: PodcastBriefSectionProps) {
+export function PodcastBriefSection({ brief }: PodcastBriefSectionProps) {
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
   const [showListen, setShowListen] = useState(false);
@@ -103,7 +103,7 @@ export function PodcastBriefSection({ brief, onSeek }: PodcastBriefSectionProps)
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
               showListen
                 ? "bg-purple-600 text-white border-purple-500 shadow-glow"
-                : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white"
+                : "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white"
             }`}
           >
             <Headphones className="w-3.5 h-3.5 text-purple-400" />
@@ -112,7 +112,7 @@ export function PodcastBriefSection({ brief, onSeek }: PodcastBriefSectionProps)
 
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white transition-colors"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? "Copied" : "Copy Brief"}</span>

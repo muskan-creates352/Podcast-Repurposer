@@ -4,13 +4,11 @@ import React, { useState } from "react";
 import {
   Headphones,
   BookOpen,
-  Volume2,
   Sparkles,
   CheckCircle2,
   ListFilter,
   Lightbulb,
   Bookmark,
-  Share2,
   Copy,
   Check,
 } from "lucide-react";
@@ -52,7 +50,7 @@ export function EpisodeOverviewSection({ overview }: EpisodeOverviewSectionProps
         </div>
 
         {/* Mode Toggle: READ vs LISTEN */}
-        <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 p-1 rounded-2xl shrink-0">
+        <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-1 rounded-2xl shrink-0">
           <button
             onClick={() => setActiveMode("listen")}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${

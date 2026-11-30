@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
+import React, { useState, useMemo, useEffect, Suspense } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { 
+  BACKEND_ORIGIN,
   fetchEpisode, 
   fetchTranscript, 
   fetchClips, 
@@ -22,7 +23,7 @@ import { PodcastBriefSection } from "@/components/episodes/PodcastBriefSection";
 import { AudienceModeSection } from "@/components/episodes/AudienceModeSection";
 import { VocabularySection } from "@/components/episodes/VocabularySection";
 import { SmartTimelineSection } from "@/components/episodes/SmartTimelineSection";
-import { parseTimestampToSeconds, formatDate } from "@/lib/utils";
+import { parseTimestampToSeconds, formatDate, formatDurationDisplay } from "@/lib/utils";
 import { 
   Radio, 
   Clock, 
@@ -40,15 +41,26 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-export default function EpisodeDetailPage() {
+function EpisodeDetailContent() {
   const params = useParams();
   const router = useRouter();
-  const id = (params?.id as string) || "ep_01";
+  const searchParams = useSearchParams();
+  const id = (params?.id as string) || "1";
 
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [activeStudioTab, setActiveStudioTab] = useState<
     "overview" | "brief" | "audience" | "vocabulary" | "timeline" | "clips" | "content"
   >("overview");
+
+  useEffect(() => {
+    const seekParam = searchParams.get("seek");
+    if (seekParam) {
+      const targetSec = parseTimestampToSeconds(seekParam);
+      if (targetSec >= 0) {
+        setCurrentTime(targetSec);
+      }
+    }
+  }, [searchParams]);
 
   // Real-time polling every 3000ms until status is ready_for_review or published
   const { 
@@ -99,8 +111,14 @@ export default function EpisodeDetailPage() {
   });
 
   const durationInSeconds = useMemo(() => {
-    if (!episode?.duration) return 2895;
-    return parseTimestampToSeconds(episode.duration);
+    if (!episode?.duration) return 142;
+    const raw = episode.duration as unknown;
+    if (typeof raw === "number") return raw > 0 ? raw : 142;
+    const asNum = parseFloat(String(raw));
+    if (!String(raw).includes(":") && !isNaN(asNum)) {
+      return asNum > 0 ? asNum : 142;
+    }
+    return parseTimestampToSeconds(String(raw)) || 142;
   }, [episode?.duration]);
 
   const handleSeek = (timeInSeconds: number) => {
@@ -191,7 +209,7 @@ export default function EpisodeDetailPage() {
             <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400 pt-0.5">
               <span className="flex items-center gap-1 font-mono">
                 <Clock className="w-3.5 h-3.5 text-zinc-400" />
-                Duration: {episode.duration}
+                Duration: {formatDurationDisplay(episode.duration)}
               </span>
               <span className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-zinc-400" />
@@ -223,6 +241,7 @@ export default function EpisodeDetailPage() {
         currentTime={currentTime}
         onTimeUpdate={setCurrentTime}
         onSeek={handleSeek}
+        mediaUrl={episode.media_url ? `${BACKEND_ORIGIN}${episode.media_url}` : undefined}
       />
 
       {/* Dual Column Studio Layout: Diarized Transcript vs Repurposed Assets */}
@@ -390,5 +409,20 @@ export default function EpisodeDetailPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function EpisodeDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
+          <RefreshCw className="w-8 h-8 text-brand-500 animate-spin" />
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">Loading Episode Studio...</p>
+        </div>
+      }
+    >
+      <EpisodeDetailContent />
+    </Suspense>
   );
 }

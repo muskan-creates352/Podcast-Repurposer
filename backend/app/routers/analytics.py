@@ -9,6 +9,7 @@ router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
 
 @router.get("", response_model=AnalyticsResponse)
+@router.get("/overview", response_model=AnalyticsResponse)
 def read_analytics(db: Session = Depends(get_db)):
     """
     Returns platform analytics:

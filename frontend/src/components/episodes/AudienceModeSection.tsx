@@ -10,10 +10,8 @@ import {
   BookOpen,
   Headphones,
   Sparkles,
-  CheckCircle2,
-  ArrowRight,
 } from "lucide-react";
-import { fetchAudienceMode, AudienceModeData } from "@/lib/api";
+import { fetchAudienceMode } from "@/lib/api";
 import { ListenPlayer } from "@/components/audio/ListenPlayer";
 
 interface AudienceModeSectionProps {
@@ -60,7 +58,7 @@ export function AudienceModeSection({ episodeId }: AudienceModeSectionProps) {
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
             showListen
               ? "bg-purple-600 text-white border-purple-500 shadow-glow"
-              : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white"
+              : "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white"
           }`}
         >
           <Headphones className="w-3.5 h-3.5 text-purple-400" />

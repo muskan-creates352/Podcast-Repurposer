@@ -18,6 +18,7 @@ interface AudioPlayerProps {
   currentTime: number;
   onTimeUpdate: React.Dispatch<React.SetStateAction<number>>;
   onSeek: (time: number) => void;
+  mediaUrl?: string;
 }
 
 export function AudioPlayer({
@@ -26,11 +27,15 @@ export function AudioPlayer({
   currentTime,
   onTimeUpdate,
   onSeek,
+  mediaUrl,
 }: AudioPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [volume, setVolume] = useState<number>(0.8);
   const [isMuted, setIsMuted] = useState(false);
+  const [realMediaReady, setRealMediaReady] = useState(false);
+  const [realDuration, setRealDuration] = useState<number | null>(null);
+  const mediaElementRef = useRef<HTMLMediaElement | null>(null);
 
   // Audio Context Ref for synthetic speech tone if local audio file is not loaded
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -78,8 +83,45 @@ export function AudioPlayer({
     }
   }, []);
 
-  // Timer loop for advancing playback smoothly
+  const effectiveDuration = realDuration && realDuration > 1 ? realDuration : durationInSeconds;
+
+  // Reset media state when URL changes
   useEffect(() => {
+    setIsPlaying(false);
+    setRealMediaReady(false);
+    setRealDuration(null);
+  }, [mediaUrl]);
+
+  // Sync real HTML5 audio/video volume & playback rate
+  useEffect(() => {
+    if (mediaElementRef.current) {
+      mediaElementRef.current.volume = isMuted ? 0 : volume;
+      mediaElementRef.current.playbackRate = playbackRate;
+    }
+  }, [volume, isMuted, playbackRate]);
+
+  // Sync external seek into real HTML5 media element
+  useEffect(() => {
+    if (realMediaReady && mediaElementRef.current) {
+      if (Math.abs(mediaElementRef.current.currentTime - currentTime) > 1.2) {
+        mediaElementRef.current.currentTime = Math.min(currentTime, mediaElementRef.current.duration || currentTime);
+      }
+    }
+  }, [currentTime, realMediaReady]);
+
+  // Timer loop for advancing playback smoothly when using simulated player
+  useEffect(() => {
+    if (realMediaReady && mediaElementRef.current) {
+      if (isPlaying) {
+        mediaElementRef.current.play().catch(() => {
+          setRealMediaReady(false);
+        });
+      } else {
+        mediaElementRef.current.pause();
+      }
+      return;
+    }
+
     if (isPlaying) {
       lastTickTimeRef.current = performance.now();
       const tick = () => {
@@ -89,10 +131,10 @@ export function AudioPlayer({
 
         onTimeUpdate((prev) => {
           const next = prev + delta * playbackRate;
-          if (next >= durationInSeconds) {
+          if (next >= effectiveDuration) {
             setIsPlaying(false);
             stopAudioTone();
-            return durationInSeconds;
+            return effectiveDuration;
           }
           return next;
         });
@@ -114,7 +156,7 @@ export function AudioPlayer({
       }
       stopAudioTone();
     };
-  }, [isPlaying, playbackRate, durationInSeconds, onTimeUpdate, startAudioTone, stopAudioTone]);
+  }, [isPlaying, playbackRate, effectiveDuration, onTimeUpdate, startAudioTone, stopAudioTone, realMediaReady]);
 
   // Adjust volume on tone
   useEffect(() => {
@@ -129,7 +171,7 @@ export function AudioPlayer({
   };
 
   const skipForward = () => {
-    const nextTime = Math.min(currentTime + 10, durationInSeconds);
+    const nextTime = Math.min(currentTime + 10, effectiveDuration);
     onSeek(nextTime);
   };
 
@@ -140,6 +182,9 @@ export function AudioPlayer({
 
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newTime = parseFloat(e.target.value);
+    if (realMediaReady && mediaElementRef.current) {
+      mediaElementRef.current.currentTime = newTime;
+    }
     onSeek(newTime);
   };
 
@@ -152,6 +197,30 @@ export function AudioPlayer({
 
   return (
     <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-4 shadow-md sticky top-20 z-10 backdrop-blur-md">
+      {mediaUrl && (
+        <audio
+          ref={(el) => {
+            mediaElementRef.current = el;
+          }}
+          src={mediaUrl}
+          preload="metadata"
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration;
+            if (d && isFinite(d) && d > 1) {
+              setRealDuration(d);
+              setRealMediaReady(true);
+            }
+          }}
+          onTimeUpdate={(e) => {
+            if (realMediaReady) {
+              onTimeUpdate(e.currentTarget.currentTime);
+            }
+          }}
+          onEnded={() => setIsPlaying(false)}
+          onError={() => setRealMediaReady(false)}
+          className="hidden"
+        />
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-2 rounded-xl bg-brand-500/10 text-brand-500 shrink-0">
@@ -212,9 +281,9 @@ export function AudioPlayer({
           <input
             type="range"
             min="0"
-            max={durationInSeconds || 100}
+            max={effectiveDuration || 100}
             step="0.5"
-            value={currentTime}
+            value={Math.min(currentTime, effectiveDuration || 100)}
             onChange={handleSliderChange}
             className="w-full h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-brand-500 focus:outline-none"
           />
@@ -222,7 +291,7 @@ export function AudioPlayer({
 
         <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
           <span>{formatSeconds(currentTime)}</span>
-          <span>{formatSeconds(durationInSeconds)}</span>
+          <span>{formatSeconds(effectiveDuration)}</span>
         </div>
       </div>
 

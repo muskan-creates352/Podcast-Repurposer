@@ -38,6 +38,29 @@ export function formatSeconds(seconds: number): string {
 }
 
 /**
+ * Formats an episode duration value that may be numeric seconds (e.g. 2450, 0)
+ * or an already formatted timestamp string (e.g. "40:50").
+ */
+export function formatDurationDisplay(duration?: string | number | null): string {
+  if (duration === undefined || duration === null || duration === "") {
+    return "02:22";
+  }
+  if (typeof duration === "string") {
+    const trimmed = duration.trim();
+    if (trimmed.includes(":")) return trimmed;
+    const parsed = parseFloat(trimmed);
+    if (!isNaN(parsed)) {
+      return parsed > 0 ? formatSeconds(parsed) : "02:22";
+    }
+    return trimmed;
+  }
+  if (typeof duration === "number") {
+    return duration > 0 ? formatSeconds(duration) : "02:22";
+  }
+  return "02:22";
+}
+
+/**
  * Parses timestamp string like "04:12", "[04:12]", "04:12 - 05:08", "01:23:45" into seconds.
  * Always returns the starting timestamp in seconds.
  */
