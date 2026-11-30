@@ -1425,7 +1425,7 @@ export default function SocialVideoAnalyzerPage() {
       </div>
 
       {/* Active Video Meta Banner */}
-      <div className="relative overflow-hidden p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-[#241242] via-[#1E3A8A] to-[#0E7490] border border-indigo-400/20 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-5 text-white">
+      <div className="relative overflow-hidden p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-[#17132B] via-[#121B35] to-[#10182D] border border-white/[0.08] shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-5 text-white">
         <div className="flex items-center gap-3.5">
           <button
             type="button"
@@ -1449,10 +1449,10 @@ export default function SocialVideoAnalyzerPage() {
 
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#22C7B8]/15 text-[#5EDDD0] border border-[#22C7B8]/30">
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#7957F5]/20 text-[#B9A9FF] border border-[#7957F5]/30">
                 {analysis.platform}
               </span>
-              <span className="text-xs text-[#A7B2C8] font-mono">
+              <span className="text-xs text-[#22C7B8] font-mono">
                 Duration: {analysis.duration}
               </span>
             </div>
@@ -1474,7 +1474,7 @@ export default function SocialVideoAnalyzerPage() {
                 "video-summary-meta"
               );
             }}
-            className="px-3 py-1.5 rounded-xl bg-[#1C2740] hover:bg-white/[0.08] text-xs font-medium text-[#C5CEDF] transition-colors flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-[#1C2740] hover:bg-white/[0.08] text-xs font-semibold text-[#E4E9F2] border border-white/[0.1] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             {copiedKey === "video-summary-meta" ? (
               <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -1486,16 +1486,16 @@ export default function SocialVideoAnalyzerPage() {
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#151D32] border border-white/[0.08] shadow-sm ">
+      {/* Navigation Tabs - Strictly Single-Line & High-Contrast Highlighted */}
+      <div className="flex items-center gap-2 p-2 rounded-2xl bg-[#0D1424] border border-white/[0.1] shadow-lg overflow-x-auto">
         {[
-          { id: "overview", label: "Overview & Purpose", icon: Target },
-          { id: "summaries", label: "3-Tier Summaries", icon: FileText },
-          { id: "topics", label: "Topics & Takeaways", icon: Bookmark },
-          { id: "quotes", label: "Spoken Quotes", icon: Clock },
-          { id: "visual", label: "Visual & Terms", icon: BookOpen },
-          { id: "repurpose", label: "Repurposed Content", icon: Share2 },
-          { id: "chat", label: "AI Video Chat", icon: MessageSquare },
+          { id: "overview", label: "Overview & Purpose", icon: Target, iconColor: "text-[#22C7B8]" },
+          { id: "summaries", label: "3-Tier Summaries", icon: FileText, iconColor: "text-[#38BDF8]" },
+          { id: "topics", label: "Topics & Takeaways", icon: Bookmark, iconColor: "text-[#FACC15]" },
+          { id: "quotes", label: "Spoken Quotes", icon: Clock, iconColor: "text-[#B9A9FF]" },
+          { id: "visual", label: "Visual & Terms", icon: BookOpen, iconColor: "text-[#34D399]" },
+          { id: "repurpose", label: "Repurposed Content", icon: Share2, iconColor: "text-[#FB923C]" },
+          { id: "chat", label: "AI Video Chat", icon: MessageSquare, iconColor: "text-[#A78BFA]" },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -1503,13 +1503,13 @@ export default function SocialVideoAnalyzerPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex-1 min-w-[135px] flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? "bg-[#7957F5] text-white shadow-md"
-                  : "text-[#A7B2C8] hover:text-[#F8FAFC] hover:bg-white/[0.04]"
+                  ? "bg-[#7957F5] text-white shadow-[0_2px_14px_rgba(121,87,245,0.45)] border border-[#9C84FF]/50 ring-1 ring-[#7957F5]/40"
+                  : "bg-[#151E33] hover:bg-[#1B2742] text-[#E2E8F0] hover:text-white border border-white/[0.08] hover:border-[#7957F5]/40 shadow-sm"
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-white" : tab.iconColor}`} />
               <span>{tab.label}</span>
             </button>
           );
