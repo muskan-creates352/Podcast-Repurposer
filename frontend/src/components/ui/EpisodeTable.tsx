@@ -14,6 +14,7 @@ import {
   Loader2,
   CheckCircle2,
   Clock,
+  AlertTriangle,
   Plus,
   Video,
   Headphones,
@@ -94,7 +95,14 @@ export function EpisodeTable({ episodes }: EpisodeTableProps) {
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/25 whitespace-nowrap">
             <CheckCircle2 className="w-3 h-3" />
-            <span>Ready</span>
+            <span>Published</span>
+          </span>
+        );
+      case "failed":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FB7185]/10 text-[#FB7185] border border-[#FB7185]/25 whitespace-nowrap">
+            <AlertTriangle className="w-3 h-3" />
+            <span>Failed</span>
           </span>
         );
       case "uploaded":
@@ -180,12 +188,17 @@ export function EpisodeTable({ episodes }: EpisodeTableProps) {
             {filteredEpisodes.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-8 text-center text-[#A1AEC4]">
-                  <p>No episodes found matching &ldquo;{searchTerm}&rdquo;.</p>
+                  <p>
+                    {searchTerm
+                      ? `No episodes found matching "${searchTerm}".`
+                      : "No episodes uploaded or imported yet."}
+                  </p>
                 </td>
               </tr>
             ) : (
               filteredEpisodes.map((episode, idx) => {
                 const isComplete = episode.progress === 100;
+                const isFailed = episode.status === "failed";
 
                 return (
                   <tr
@@ -193,11 +206,14 @@ export function EpisodeTable({ episodes }: EpisodeTableProps) {
                     onClick={() => router.push(`/review?episode=${episode.id}`)}
                     className="hover:bg-[#1C2542] transition-colors duration-150 group cursor-pointer"
                   >
-                    {/* Recent Episode (Thumbnail + Title) */}
+                    {/* Recent Episode (Thumbnail + Title with tooltip) */}
                     <td className="py-3.5 pr-4 max-w-xs">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <EpisodeThumbnail index={idx} />
-                        <span className="font-semibold text-sm text-[#F1F5F9] group-hover:text-[#A78BFA] transition-colors truncate">
+                        <span
+                          title={episode.title}
+                          className="font-semibold text-sm text-[#F1F5F9] group-hover:text-[#A78BFA] transition-colors truncate"
+                        >
                           {episode.title}
                         </span>
                       </div>
@@ -219,7 +235,9 @@ export function EpisodeTable({ episodes }: EpisodeTableProps) {
                         <div className="w-28 sm:w-36 h-2 bg-[#0B1020] rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-500 ${
-                              isComplete
+                              isFailed
+                                ? "bg-[#FB7185]"
+                                : isComplete
                                 ? "bg-[#34D399]"
                                 : "bg-gradient-to-r from-[#8B5CF6] to-[#A78BFA] animate-pulse"
                             }`}

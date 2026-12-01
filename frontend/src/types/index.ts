@@ -5,7 +5,8 @@ export type EpisodeStatus =
   | 'transcribing' 
   | 'processing' 
   | 'ready_for_review' 
-  | 'published';
+  | 'published'
+  | 'failed';
 
 export interface Episode {
   id: string;
@@ -23,14 +24,20 @@ export type ClipStatus = 'pending' | 'approved' | 'rejected';
 export interface Clip {
   id: string;
   episode_id: string;
+  episode_title?: string | null;
   start_time: string;
   end_time: string;
+  start_seconds?: number;
+  end_seconds?: number;
   text: string;
   reason: string;
   status: ClipStatus;
   title?: string;
   quote?: string;
-  viral_score?: number;
+  viral_score?: number | null;
+  created_at?: string | null;
+  export_url?: string | null;
+  media_url?: string | null;
 }
 
 export type ContentType = 'blog' | 'social' | 'show_notes';
@@ -201,6 +208,7 @@ export interface AgentStatus {
   currentTask?: string;
   lastActive: string;
   latency: string;
+  progress?: number | null;
 }
 
 export interface User {
@@ -285,7 +293,14 @@ export interface ActivityItem {
   id: string;
   action: string;
   target: string;
+  description?: string | null;
   time: string;
+  timestamp?: string | null; // ISO-8601 UTC of the underlying record
   status: string;
-  type: 'podcast' | 'clip' | 'content' | 'video';
+  type: 'podcast' | 'clip' | 'content' | 'video' | 'upload' | 'review' | 'approved' | 'rejected' | 'failed';
+  category?: 'uploads' | 'transcriptions' | 'clips' | 'reviews' | 'other' | string | null;
+  resource_type?: string | null;
+  resource_id?: string | null;
+  episode_id?: string | null;
+  href?: string | null;
 }

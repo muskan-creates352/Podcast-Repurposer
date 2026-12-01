@@ -34,8 +34,11 @@ function ReviewStudioContent() {
   const queryClient = useQueryClient();
 
   const episodeParam = searchParams.get("episode") || "";
+  const clipParam = searchParams.get("clip") || "";
   const [selectedEpisodeId, setSelectedEpisodeId] = useState(episodeParam || "1");
   const [activeTab, setActiveTab] = useState<"clips" | "blog" | "social" | "show_notes" | "transcript">("clips");
+  const [submittingClipId, setSubmittingClipId] = useState<string | null>(null);
+  const clipRefs = React.useRef<Record<string, HTMLDivElement | null>>({});
 
   // Fetch episodes list for the selector
   const { data: episodes = [] } = useQuery({
@@ -43,20 +46,42 @@ function ReviewStudioContent() {
     queryFn: fetchEpisodes,
   });
 
+  // Resolve episode from ?clip= if ?episode= was not provided
   useEffect(() => {
+    if (!episodeParam && clipParam) {
+      fetchClips()
+        .then((all) => {
+          const match = all.find((c) => String(c.id) === String(clipParam));
+          if (match?.episode_id) {
+            setSelectedEpisodeId(String(match.episode_id));
+            setActiveTab("clips");
+          }
+        })
+        .catch(() => {});
+      return;
+    }
     if (!episodeParam && episodes.length > 0) {
       const exists = episodes.some((e) => String(e.id) === String(selectedEpisodeId));
       if (!exists) {
         setSelectedEpisodeId(String(episodes[0].id));
       }
     }
-  }, [episodeParam, episodes, selectedEpisodeId]);
+  }, [episodeParam, clipParam, episodes, selectedEpisodeId]);
 
   // Fetch clips for the selected episode
   const { data: clips = [], refetch: refetchClips } = useQuery({
     queryKey: ["clips", selectedEpisodeId],
     queryFn: () => fetchClips(selectedEpisodeId),
   });
+
+  // Auto-scroll to ?clip= target when clips load
+  useEffect(() => {
+    if (!clipParam || clips.length === 0) return;
+    const el = clipRefs.current[String(clipParam)];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [clipParam, clips]);
 
   // Fetch generated content for selected episode
   const { data: contents = [], refetch: refetchContent } = useQuery({
@@ -90,39 +115,54 @@ function ReviewStudioContent() {
   };
 
   const handleApproveClip = async (id: string) => {
+    if (submittingClipId === id) return;
+    setSubmittingClipId(id);
     try {
       await updateClipStatus(id, "approved");
       showToast("Clip approved for publishing!", "success");
       refetchClips();
       queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_clips"] });
+      queryClient.invalidateQueries({ queryKey: ["clips"] });
     } catch {
       showToast("Error updating clip status", "error");
+    } finally {
+      setSubmittingClipId(null);
     }
   };
 
   const handleRejectClip = async (id: string) => {
+    if (submittingClipId === id) return;
+    setSubmittingClipId(id);
     try {
       await updateClipStatus(id, "rejected");
       showToast("Clip marked as rejected", "info");
       refetchClips();
       queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_clips"] });
+      queryClient.invalidateQueries({ queryKey: ["clips"] });
     } catch {
       showToast("Error updating clip status", "error");
+    } finally {
+      setSubmittingClipId(null);
     }
   };
 
   const handleSaveClipEdit = async (clipId: string) => {
+    if (submittingClipId === clipId) return;
+    setSubmittingClipId(clipId);
     try {
-      await fetch(`${API_BASE}/clips/${clipId}/review`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "approved", text: editedClipText }),
-      });
+      await updateClipStatus(clipId, "approved", editedClipText);
       showToast("Clip text updated and approved!", "success");
       setEditingClipId(null);
       refetchClips();
+      queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_clips"] });
+      queryClient.invalidateQueries({ queryKey: ["clips"] });
     } catch {
       showToast("Failed to save edited clip", "error");
+    } finally {
+      setSubmittingClipId(null);
     }
   };
 
@@ -270,11 +310,18 @@ function ReviewStudioContent() {
               const isApproved = clip.status === "approved";
               const isRejected = clip.status === "rejected";
               const isEditing = editingClipId === clip.id;
+              const isFocused = Boolean(clipParam && String(clip.id) === String(clipParam));
+              const isBusy = submittingClipId === clip.id;
 
               return (
                 <div
                   key={clip.id}
+                  ref={(el) => {
+                    clipRefs.current[String(clip.id)] = el;
+                  }}
                   className={`p-5 rounded-2xl border bg-white dark:bg-[#171E35] shadow-sm space-y-3 transition-all ${
+                    isFocused ? "ring-2 ring-brand-500/60 border-brand-500/70" : ""
+                  } ${
                     isApproved
                       ? "border-emerald-500/40 bg-emerald-500/[0.02]"
                       : isRejected
@@ -317,17 +364,17 @@ function ReviewStudioContent() {
 
                       <button
                         onClick={() => handleRejectClip(clip.id)}
-                        disabled={isRejected}
-                        className="px-3 py-1.5 rounded-lg border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-xs font-semibold flex items-center gap-1 transition-all"
+                        disabled={isRejected || isBusy}
+                        className="px-3 py-1.5 rounded-lg border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-xs font-semibold flex items-center gap-1 transition-all disabled:opacity-50"
                       >
                         <XCircle className="w-3.5 h-3.5" />
-                        <span>Reject</span>
+                        <span>{isRejected ? "Rejected" : "Reject"}</span>
                       </button>
 
                       <button
                         onClick={() => handleApproveClip(clip.id)}
-                        disabled={isApproved}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm transition-all ${
+                        disabled={isApproved || isBusy}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm transition-all disabled:opacity-60 ${
                           isApproved
                             ? "bg-emerald-600 text-white cursor-default"
                             : "bg-emerald-600 hover:bg-emerald-500 text-white"

@@ -1,9 +1,9 @@
 import os
-from pathlib import Path
+from datetime import timezone
 from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, HTTPException, status, Depends
 from fastapi.responses import FileResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
 from app.models.clip import Clip
@@ -13,69 +13,79 @@ from app.services.ffmpeg_service import render_clip_with_ffmpeg, EXPORTS_DIR
 router = APIRouter(tags=["Clips & Export"])
 
 
+def _find_clip_export_url(clip_id: int) -> Optional[str]:
+    """
+    Checks EXPORTS_DIR for an actual rendered MP4 belonging to clip_id.
+    Returns its /api/exports/{filename} URL if found, otherwise None.
+    """
+    if not EXPORTS_DIR.exists():
+        return None
+    matches = sorted(
+        list(EXPORTS_DIR.glob(f"clip_{clip_id}_*.mp4")) + list(EXPORTS_DIR.glob(f"clip_{clip_id}.mp4")),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for match in matches:
+        if match.is_file() and match.stat().st_size > 1000:
+            return f"/api/exports/{match.name}"
+    return None
+
+
+def _iso_utc(dt) -> Optional[str]:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
+
+
 @router.get("/clips")
-def list_all_clips(db: Session = Depends(get_db)):
+def list_all_clips(db: Session = Depends(get_db)) -> List[Dict[str, Any]]:
     """
-    Returns all highlight clips across episodes for dashboard and studio feeds.
+    Returns real highlight clips from the database ordered newest first,
+    enriched with episode title, actual viral score, timestamps, and export URL if exported.
+    Never returns fabricated placeholder clips when the database has none.
     """
-    db_clips = db.query(Clip).order_by(Clip.id.desc()).all()
-    out = []
+    db_clips = (
+        db.query(Clip)
+        .options(joinedload(Clip.episode))
+        .order_by(Clip.created_at.desc(), Clip.id.desc())
+        .all()
+    )
+    out: List[Dict[str, Any]] = []
     for c in db_clips:
         start_min = int(c.start_time // 60)
         start_sec = int(c.start_time % 60)
         end_min = int(c.end_time // 60)
         end_sec = int(c.end_time % 60)
+
+        viral_score: Optional[int] = None
+        if c.score is not None:
+            viral_score = int(round(c.score * 100 if c.score <= 1 else c.score))
+
+        ep = c.episode
+        media_url: Optional[str] = None
+        if ep and ep.file_path and os.path.exists(ep.file_path) and os.path.getsize(ep.file_path) > 1000:
+            media_url = f"/api/uploads/{os.path.basename(ep.file_path)}"
+
         out.append({
             "id": str(c.id),
             "episode_id": str(c.episode_id),
+            "episode_title": ep.title if ep else None,
             "start_time": f"{start_min:02d}:{start_sec:02d}",
             "end_time": f"{end_min:02d}:{end_sec:02d}",
-            "text": c.text or "Viral Highlight Clip",
-            "title": c.text[:48] if c.text else "AI Highlight Moment",
-            "quote": c.reason or c.text or "Contrarian technical insight.",
-            "reason": c.reason or "High retention hook suitable for LinkedIn & Shorts.",
-            "viral_score": 90 + (c.id % 8),
-            "status": c.status or "approved",
+            "start_seconds": float(c.start_time),
+            "end_seconds": float(c.end_time),
+            "text": c.text or "",
+            "title": (c.text or "").strip()[:56] or f"Clip #{c.id}",
+            "quote": c.text or "",
+            "reason": c.reason or "",
+            "viral_score": viral_score,
+            "status": c.status or "pending",
+            "created_at": _iso_utc(c.created_at),
+            "export_url": _find_clip_export_url(c.id),
+            "media_url": media_url,
         })
-    if not out:
-        out = [
-            {
-                "id": "c1",
-                "episode_id": "1",
-                "start_time": "04:12",
-                "end_time": "05:08",
-                "title": "Why Single-Prompt LLM Chains Fail in Production",
-                "text": "Why Single-Prompt LLM Chains Fail in Production",
-                "quote": "Once you introduce a deterministic graph like LangGraph, reliability jumps from 60% to over 95%.",
-                "reason": "High retention contrarian insight suitable for Reels & Shorts.",
-                "viral_score": 95,
-                "status": "approved",
-            },
-            {
-                "id": "c2",
-                "episode_id": "1",
-                "start_time": "18:45",
-                "end_time": "19:35",
-                "title": "The Grounding Rule Every AI Creator Must Follow",
-                "text": "The Grounding Rule Every AI Creator Must Follow",
-                "quote": "Never present a generated claim without showing exactly which second it was spoken in the audio.",
-                "reason": "Clear actionable rule for editors and founders.",
-                "viral_score": 92,
-                "status": "pending",
-            },
-            {
-                "id": "c3",
-                "episode_id": "1",
-                "start_time": "32:10",
-                "end_time": "33:02",
-                "title": "Your Podcast Back-Catalog is Dormant Gold",
-                "text": "Your Podcast Back-Catalog is Dormant Gold",
-                "quote": "With vector search, every word spoken in your archive becomes instant, searchable intelligence.",
-                "reason": "Direct monetization appeal for podcasters with backlogs.",
-                "viral_score": 88,
-                "status": "approved",
-            },
-        ]
     return out
 
 

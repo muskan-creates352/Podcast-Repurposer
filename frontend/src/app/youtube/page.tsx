@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { 
   Video, 
   Sparkles, 
@@ -185,6 +186,7 @@ const DEMO_INTELLIGENCE: YouTubeIntelligence = {
 
 export default function YouTubeImportPage() {
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
 
   const [url, setUrl] = useState("");
   const [language, setLanguage] = useState<"en" | "hi" | "hinglish">("en");
@@ -289,6 +291,11 @@ export default function YouTubeImportPage() {
 
       setCreatedEpisodeId(data.episode_id);
       setIntelligence(data.intelligence);
+      queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["episodes"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_clips"] });
+      queryClient.invalidateQueries({ queryKey: ["weekly_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["agents_status"] });
       showToast("YouTube Podcast repurposed into multi-format assets!", "success");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Pipeline processing failed";

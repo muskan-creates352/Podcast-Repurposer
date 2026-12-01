@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   Scissors, 
@@ -11,7 +12,6 @@ import {
   Clock, 
   TrendingUp, 
   Download, 
-  Sliders, 
   Square,
   Smartphone,
   Monitor,
@@ -24,9 +24,6 @@ import {
   VolumeX,
   Sparkles,
   Film,
-  Video,
-  Eye,
-  CheckCircle2,
   Layers,
 } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
@@ -81,12 +78,17 @@ const INITIAL_CLIPS: StudioClip[] = [
   },
 ];
 
-export default function ClipStudioPage() {
+function ClipStudioContent() {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string>("");
+  const searchParams = useSearchParams();
+  const episodeParam = searchParams.get("episode") || "";
+  const clipParam = searchParams.get("clip") || "";
+
+  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string>(episodeParam);
   const [clips, setClips] = useState<StudioClip[]>(INITIAL_CLIPS);
-  const [selectedClipId, setSelectedClipId] = useState<string>("clip_s1");
+  const [selectedClipId, setSelectedClipId] = useState<string>(clipParam || "clip_s1");
+  const [updatingClipId, setUpdatingClipId] = useState<string | null>(null);
   const [renderedVideoUrl, setRenderedVideoUrl] = useState<string | null>(null);
   
   // Aspect Ratio & Subtitle Styling States (Part 2)
@@ -104,7 +106,7 @@ export default function ClipStudioPage() {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [clipCurrentTime, setClipCurrentTime] = useState<number>(0);
   const [playbackRate, setPlaybackRate] = useState<number>(1.0);
-  const [volume, setVolume] = useState<number>(0.85);
+  const [volume] = useState<number>(0.85);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [playerMode, setPlayerMode] = useState<"interactive" | "rendered">("interactive");
   const [activeWordIndex, setActiveWordIndex] = useState<number>(-1);
@@ -163,11 +165,27 @@ export default function ClipStudioPage() {
     queryFn: fetchEpisodes,
   });
 
+  // Resolve episode from ?episode= or ?clip= query parameters
   useEffect(() => {
+    if (episodeParam && episodeParam !== selectedEpisodeId) {
+      setSelectedEpisodeId(episodeParam);
+      return;
+    }
+    if (!episodeParam && clipParam) {
+      fetchClips()
+        .then((all) => {
+          const match = all.find((c) => String(c.id) === String(clipParam));
+          if (match?.episode_id) {
+            setSelectedEpisodeId(String(match.episode_id));
+          }
+        })
+        .catch(() => {});
+      return;
+    }
     if (episodes.length > 0 && !selectedEpisodeId) {
       setSelectedEpisodeId(String(episodes[0].id));
     }
-  }, [episodes, selectedEpisodeId]);
+  }, [episodes, selectedEpisodeId, episodeParam, clipParam]);
 
   const selectedEpisode = episodes.find((e) => String(e.id) === String(selectedEpisodeId));
   const fullMediaUrl = selectedEpisode?.media_url
@@ -203,12 +221,16 @@ export default function ClipStudioPage() {
         ? [importedSocialClipRef.current, ...mapped]
         : mapped;
       setClips(finalClips);
-      setSelectedClipId(finalClips[0].id);
-      setEditableTitle(finalClips[0].title);
-      setEditableCaption(finalClips[0].hook);
+      const preferred = clipParam
+        ? finalClips.find((c) => String(c.id) === String(clipParam))
+        : undefined;
+      const targetClip = preferred || finalClips[0];
+      setSelectedClipId(targetClip.id);
+      setEditableTitle(targetClip.title);
+      setEditableCaption(targetClip.hook);
       setRenderedVideoUrl(null);
     }
-  }, [episodeClips]);
+  }, [episodeClips, clipParam]);
 
   const activeClip = clips.find((c) => c.id === selectedClipId) || clips[0];
   const clipDuration = Math.max(3, (activeClip?.endTime ?? 30) - (activeClip?.startTime ?? 0));
@@ -391,6 +413,9 @@ export default function ClipStudioPage() {
   };
 
   const handleUpdateStatus = async (id: string, newStatus: StudioClip["status"]) => {
+    if (updatingClipId === id) return;
+    setUpdatingClipId(id);
+    const previous = clips;
     setClips((prev) =>
       prev.map((c) => (c.id === id ? { ...c, status: newStatus } : c))
     );
@@ -398,13 +423,18 @@ export default function ClipStudioPage() {
       await updateClipStatus(id, newStatus);
       queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
       queryClient.invalidateQueries({ queryKey: ["clips"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_clips"] });
+      queryClient.invalidateQueries({ queryKey: ["studioClips", selectedEpisodeId] });
+      showToast(
+        newStatus === "approved" ? "Clip approved for publishing!" : "Clip rejected from queue",
+        newStatus === "approved" ? "success" : "info"
+      );
     } catch {
-      // local state already updated gracefully
+      setClips(previous);
+      showToast("Failed to update clip status", "error");
+    } finally {
+      setUpdatingClipId(null);
     }
-    showToast(
-      newStatus === "approved" ? "Clip approved for publishing!" : "Clip rejected from queue",
-      newStatus === "approved" ? "success" : "info"
-    );
   };
 
   const handleAdjustTime = (field: "startTime" | "endTime", delta: number) => {
@@ -453,6 +483,9 @@ export default function ClipStudioPage() {
         : `${BACKEND_ORIGIN}${res.download_url}`;
       setRenderedVideoUrl(fullDownloadUrl);
       setPlayerMode("rendered");
+      queryClient.invalidateQueries({ queryKey: ["dashboard_clips"] });
+      queryClient.invalidateQueries({ queryKey: ["clips"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
       showToast(`MP4 Render complete! Switched to Watch Video mode.`, "success");
 
       // Trigger browser download
@@ -462,7 +495,7 @@ export default function ClipStudioPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } catch (err) {
+    } catch {
       showToast("FFmpeg rendering failed or timed out. Check terminal backend.", "error");
     } finally {
       setIsExporting(false);
@@ -1137,5 +1170,13 @@ export default function ClipStudioPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ClipStudioPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-xs text-zinc-400">Loading Clip Studio...</div>}>
+      <ClipStudioContent />
+    </Suspense>
   );
 }

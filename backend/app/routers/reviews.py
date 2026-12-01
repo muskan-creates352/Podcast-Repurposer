@@ -43,26 +43,31 @@ def review_clip(
             detail=f"Clip {id} not found",
         )
 
+    previous_status = clip.status
+    previous_text = clip.text
     clip.status = review_in.status
     if review_in.text is not None:
         clip.text = review_in.text
 
-    # Record review and audit
-    review = Review(
-        target_type="clip",
-        target_id=clip.id,
-        action=review_in.status,
-        notes=review_in.notes,
-    )
-    db.add(review)
+    # Only record review/audit when status or text actually changed (prevents duplicate double-click logs)
+    status_changed = previous_status != review_in.status
+    text_changed = review_in.text is not None and review_in.text != previous_text
+    if status_changed or text_changed:
+        review = Review(
+            target_type="clip",
+            target_id=clip.id,
+            action=review_in.status,
+            notes=review_in.notes,
+        )
+        db.add(review)
 
-    audit = AuditLog(
-        action=f"CLIP_{review_in.status.upper()}",
-        resource_type="clip",
-        resource_id=clip.id,
-        details={"status": review_in.status, "text_edited": review_in.text is not None},
-    )
-    db.add(audit)
+        audit = AuditLog(
+            action=f"CLIP_{review_in.status.upper()}",
+            resource_type="clip",
+            resource_id=clip.id,
+            details={"status": review_in.status, "text_edited": text_changed},
+        )
+        db.add(audit)
 
     db.commit()
     db.refresh(clip)
@@ -86,25 +91,30 @@ def review_content(
             detail=f"GeneratedContent {id} not found",
         )
 
+    previous_status = content.status
+    previous_body = content.body
     content.status = review_in.status
     if review_in.body is not None:
         content.body = review_in.body
 
-    review = Review(
-        target_type="content",
-        target_id=content.id,
-        action=review_in.status,
-        notes=review_in.notes,
-    )
-    db.add(review)
+    status_changed = previous_status != review_in.status
+    body_changed = review_in.body is not None and review_in.body != previous_body
+    if status_changed or body_changed:
+        review = Review(
+            target_type="content",
+            target_id=content.id,
+            action=review_in.status,
+            notes=review_in.notes,
+        )
+        db.add(review)
 
-    audit = AuditLog(
-        action=f"CONTENT_{review_in.status.upper()}",
-        resource_type="content",
-        resource_id=content.id,
-        details={"status": review_in.status, "body_edited": review_in.body is not None},
-    )
-    db.add(audit)
+        audit = AuditLog(
+            action=f"CONTENT_{review_in.status.upper()}",
+            resource_type="content",
+            resource_id=content.id,
+            details={"status": review_in.status, "body_edited": body_changed},
+        )
+        db.add(audit)
 
     db.commit()
     db.refresh(content)

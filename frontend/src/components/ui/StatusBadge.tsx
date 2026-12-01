@@ -1,6 +1,6 @@
 import React from "react";
 import { EpisodeStatus } from "@/types";
-import { Clock, Loader2, Sparkles, CheckCircle, UploadCloud } from "lucide-react";
+import { Clock, Loader2, Sparkles, CheckCircle, UploadCloud, AlertTriangle } from "lucide-react";
 
 interface StatusBadgeProps {
   status: EpisodeStatus;
@@ -46,6 +46,13 @@ export function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
       text: "text-emerald-600 dark:text-emerald-400",
       border: "border-emerald-300/40 dark:border-emerald-500/30",
       icon: <CheckCircle className="w-3.5 h-3.5" />,
+    },
+    failed: {
+      label: "Failed",
+      bg: "bg-rose-500/10",
+      text: "text-rose-600 dark:text-rose-400",
+      border: "border-rose-300/40 dark:border-rose-500/30",
+      icon: <AlertTriangle className="w-3.5 h-3.5" />,
     },
   };
 

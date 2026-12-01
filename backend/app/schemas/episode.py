@@ -9,6 +9,7 @@ EpisodeStatus = Literal[
     "processing",
     "ready_for_review",
     "published",
+    "failed",
 ]
 
 

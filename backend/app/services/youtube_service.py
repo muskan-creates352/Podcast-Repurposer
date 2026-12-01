@@ -10,6 +10,7 @@ from app.models.episode import Episode
 from app.models.transcript import Transcript
 from app.models.clip import Clip
 from app.models.content import GeneratedContent
+from app.services.activity_service import record_activity
 from app.services.groq_service import (
     generate_podcast_intelligence_groq,
     run_groq_text_completion,
@@ -364,6 +365,29 @@ def process_youtube_import(
     db.add(content_blog)
     db.add(content_social)
     db.add(content_notes)
+
+    # Record verified YouTube import & ready_for_review transition only after all assets succeed
+    record_activity(
+        db,
+        user_id=episode.user_id,
+        action="YOUTUBE_IMPORTED",
+        resource_type="episode",
+        resource_id=episode.id,
+        details={
+            "video_id": video_id,
+            "title": meta["title"],
+            "channel": meta["channel"],
+            "segments_count": len(segments),
+        },
+    )
+    record_activity(
+        db,
+        user_id=episode.user_id,
+        action="EPISODE_READY_FOR_REVIEW",
+        resource_type="episode",
+        resource_id=episode.id,
+        details={"source": "youtube", "video_id": video_id},
+    )
     db.commit()
 
     return {

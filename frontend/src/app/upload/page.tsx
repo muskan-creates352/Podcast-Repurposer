@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useState, useRef, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   UploadCloud, 
   FileAudio, 
@@ -19,6 +19,7 @@ import { AgentStepper } from "@/components/episodes/AgentStepper";
 
 export default function UploadPage() {
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState("");
@@ -36,12 +37,23 @@ export default function UploadPage() {
     enabled: !!activeEpisodeId,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      if (status === "ready_for_review" || status === "published") {
-        return false; // Stop polling when ready
+      if (status === "ready_for_review" || status === "published" || status === "failed") {
+        return false; // Stop polling when finished or failed
       }
       return 3000; // Poll every 3 seconds
     },
   });
+
+  useEffect(() => {
+    if (!pollingEpisode?.status) return;
+    queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+    queryClient.invalidateQueries({ queryKey: ["episodes"] });
+    queryClient.invalidateQueries({ queryKey: ["agents_status"] });
+    if (pollingEpisode.status === "ready_for_review" || pollingEpisode.status === "published") {
+      queryClient.invalidateQueries({ queryKey: ["dashboard_clips"] });
+      queryClient.invalidateQueries({ queryKey: ["weekly_stats"] });
+    }
+  }, [pollingEpisode?.status, queryClient]);
 
   const handleBoxClick = () => {
     if (fileInputRef.current) {
@@ -99,6 +111,9 @@ export default function UploadPage() {
     try {
       const episode = await createEpisode(title, selectedFile);
       setActiveEpisodeId(episode.id);
+      queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["episodes"] });
+      queryClient.invalidateQueries({ queryKey: ["agents_status"] });
       showToast(`Episode "${episode.title}" created. Starting Multi-Agent pipeline...`, "success");
     } catch {
       showToast("Failed to upload episode. Please try again.", "error");

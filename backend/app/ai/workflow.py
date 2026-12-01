@@ -25,6 +25,7 @@ from app.ai.prompts.explanation_prompt import EXPLANATION_SYSTEM_PROMPT, build_e
 from app.ai.gemini_client import generate_structured_gemini
 from app.ai.audio_processor import format_timestamp
 from app.services.transcription_service import transcribe_episode_audio
+from app.services.activity_service import record_activity
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +73,19 @@ def transcription_node(state: PipelineState, db: Session) -> PipelineState:
     state.transcript_segments = transcript.segments or []
     state.raw_text = transcript.raw_text or ""
     state.low_confidence = getattr(transcript, "low_confidence", False)
+
+    record_activity(
+        db,
+        action="TRANSCRIPTION_COMPLETED",
+        resource_type="episode",
+        resource_id=episode.id,
+        user_id=episode.user_id,
+        details={
+            "segments_count": len(state.transcript_segments),
+            "low_confidence": state.low_confidence,
+        },
+    )
+    db.commit()
 
     logger.info(f"[LangGraph Node: Transcription] Complete. {len(state.transcript_segments)} segments.")
     return state
@@ -284,8 +298,9 @@ def merge_and_save_node(state: PipelineState, db: Session) -> PipelineState:
         )
         db.add_all([blog_item, social_item, notes_item])
 
-    # Record AuditLog
-    audit = AuditLog(
+    # Record AuditLog for completed pipeline and ready_for_review transition
+    record_activity(
+        db,
         user_id=episode.user_id,
         action="PIPELINE_COMPLETED",
         resource_type="episode",
@@ -296,7 +311,17 @@ def merge_and_save_node(state: PipelineState, db: Session) -> PipelineState:
             "low_confidence": state.low_confidence,
         },
     )
-    db.add(audit)
+    record_activity(
+        db,
+        user_id=episode.user_id,
+        action="EPISODE_READY_FOR_REVIEW",
+        resource_type="episode",
+        resource_id=episode.id,
+        details={
+            "clips_count": len(created_clips),
+            "content_count": 3 if state.content_output else 0,
+        },
+    )
 
     # Update Episode to final ready_for_review status
     episode.status = "ready_for_review"
@@ -329,6 +354,18 @@ async def run_langgraph_pipeline(episode_id: int):
         state = transcription_node(state, db)
         if state.error:
             logger.error(f"Pipeline stopped: {state.error}")
+            ep = db.query(Episode).filter(Episode.id == episode_id).first()
+            if ep:
+                ep.status = "failed"
+            record_activity(
+                db,
+                user_id=ep.user_id if ep else None,
+                action="PIPELINE_FAILED",
+                resource_type="episode",
+                resource_id=episode_id,
+                details={"error": state.error[:300]},
+            )
+            db.commit()
             return
 
         # Step 2: Processing Node (Update status to 'processing' and progress to 60%)
@@ -358,13 +395,21 @@ async def run_langgraph_pipeline(episode_id: int):
 
     except Exception as e:
         logger.error(f"Error executing LangGraph pipeline for episode {episode_id}: {e}", exc_info=True)
-        # Resilient error state recovery: mark ready_for_review with grounded fallback so UI works
+        # Mark failed and persist a PIPELINE_FAILED audit entry; never emit a false ready_for_review
         try:
+            db.rollback()
             ep = db.query(Episode).filter(Episode.id == episode_id).first()
-            if ep and ep.status != "ready_for_review":
-                ep.status = "ready_for_review"
-                ep.progress = 100
-                db.commit()
+            if ep:
+                ep.status = "failed"
+            record_activity(
+                db,
+                user_id=ep.user_id if ep else None,
+                action="PIPELINE_FAILED",
+                resource_type="episode",
+                resource_id=episode_id,
+                details={"error": str(e)[:300]},
+            )
+            db.commit()
         except Exception:
             pass
     finally:

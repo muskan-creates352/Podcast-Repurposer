@@ -15,63 +15,101 @@ interface PipelineCardProps {
 }
 
 export function PipelineCard({ agents }: PipelineCardProps) {
-  // Map or match existing agents
   const transcriptionAgent =
-    agents.find((a) => a.id === "agent_asr" || a.name.toLowerCase().includes("transcription")) ||
-    agents[0] || {
+    agents.find((a) => a.id === "agent_asr" || a.name.toLowerCase().includes("transcription")) || {
       id: "agent_asr",
       name: "Transcription Engine",
-      description: "Transcribing Ep 104: Prompt Engineering...",
-      status: "running",
-      latency: "1.2s avg",
+      description: "Speech-to-text transcription, diarization & confidence scoring",
+      status: "idle" as const,
+      currentTask: "Status unavailable",
+      lastActive: "—",
+      latency: "—",
+      progress: null,
     };
 
   const highlightAgent =
-    agents.find((a) => a.id === "agent_highlight" || a.name.toLowerCase().includes("highlight") || a.name.toLowerCase().includes("clip")) ||
-    agents[1] || {
+    agents.find(
+      (a) =>
+        a.id === "agent_highlight" ||
+        a.name.toLowerCase().includes("highlight") ||
+        a.name.toLowerCase().includes("clip")
+    ) || {
       id: "agent_highlight",
       name: "Highlight / Clip Agent",
-      description: "Extracted 3 viral clips with verified justification",
-      status: "processing",
-      latency: "2.4s avg",
+      description: "Viral clip extraction, timestamp grounding & hook scoring",
+      status: "idle" as const,
+      currentTask: "Status unavailable",
+      lastActive: "—",
+      latency: "—",
+      progress: null,
     };
 
   const contentAgent =
-    agents.find((a) => a.id === "agent_content" || a.name.toLowerCase().includes("content")) ||
-    agents[2] || {
+    agents.find((a) => a.id === "agent_content" || a.name.toLowerCase().includes("content")) || {
       id: "agent_content",
       name: "Multi-Format Content Agent",
-      description: "Drafted 3 formats (Blog, Social, Show Notes)",
-      status: "completed",
-      latency: "3.1s avg",
+      description: "Generates SEO blog posts, social threads & show notes",
+      status: "idle" as const,
+      currentTask: "Status unavailable",
+      lastActive: "—",
+      latency: "—",
+      progress: null,
     };
 
   const pipelineAgents = [
     {
       ...transcriptionAgent,
       icon: <Activity className="w-5 h-5 text-[#A78BFA]" />,
-      defaultDesc: "Transcribing Ep 104: Prompt Engineering...",
       progressClass: "from-[#8B5CF6] to-[#38CDE8]",
-      defaultLatency: "1.2s avg",
-      defaultStatus: "running" as const,
     },
     {
       ...highlightAgent,
       icon: <Scissors className="w-5 h-5 text-[#A78BFA]" />,
-      defaultDesc: "Extracted 3 viral clips with verified justification",
       progressClass: "from-[#38CDE8] to-[#3B82F6]",
-      defaultLatency: "2.4s avg",
-      defaultStatus: "processing" as const,
     },
     {
       ...contentAgent,
       icon: <FileText className="w-5 h-5 text-[#A78BFA]" />,
-      defaultDesc: "Drafted 3 formats (Blog, Social, Show Notes)",
       progressClass: "from-[#8B5CF6] to-[#6366F1]",
-      defaultLatency: "3.1s avg",
-      defaultStatus: "completed" as const,
     },
   ];
+
+  const anyRunning = pipelineAgents.some((a) => a.status === "running");
+  const anyFailed = pipelineAgents.some((a) => a.status === "failed");
+  const anyCompleted = pipelineAgents.some((a) => a.status === "completed");
+
+  const renderOverallBadge = () => {
+    if (anyRunning) {
+      return (
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#38CDE8]/10 border border-[#38CDE8]/30 text-[#38CDE8] text-xs font-medium self-start sm:self-auto">
+          <span className="w-2 h-2 rounded-full bg-[#38CDE8] animate-pulse" />
+          <span>Pipeline Running</span>
+        </div>
+      );
+    }
+    if (anyFailed) {
+      return (
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FB7185]/10 border border-[#FB7185]/30 text-[#FB7185] text-xs font-medium self-start sm:self-auto">
+          <span className="w-2 h-2 rounded-full bg-[#FB7185]" />
+          <span>Last Run Failed</span>
+        </div>
+      );
+    }
+    if (anyCompleted) {
+      return (
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#8B5CF6]/10 border border-[#8B5CF6]/25 text-[#A78BFA] text-xs font-medium self-start sm:self-auto">
+          <span className="w-2 h-2 rounded-full bg-[#34D399]" />
+          <span>Idle • Ready</span>
+        </div>
+      );
+    }
+    return (
+      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-[#A1AEC4] text-xs font-medium self-start sm:self-auto">
+        <span className="w-2 h-2 rounded-full bg-[#A1AEC4]" />
+        <span>Idle</span>
+      </div>
+    );
+  };
 
   const renderStatusBadge = (status: string) => {
     switch (status) {
@@ -82,13 +120,11 @@ export function PipelineCard({ agents }: PipelineCardProps) {
             <span>Running</span>
           </span>
         );
-      case "processing":
-      case "transcribing":
       case "waiting":
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#38CDE8]/10 text-[#38CDE8] border border-[#38CDE8]/20 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#38CDE8] animate-pulse" />
-            <span>Processing</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-[#38CDE8]" />
+            <span>Waiting</span>
           </span>
         );
       case "failed":
@@ -99,12 +135,18 @@ export function PipelineCard({ agents }: PipelineCardProps) {
           </span>
         );
       case "completed":
-      case "ready":
-      default:
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#A78BFA]/10 text-[#A78BFA] border border-[#A78BFA]/20 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#A78BFA]" />
-            <span>Ready</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
+            <span>Completed</span>
+          </span>
+        );
+      case "idle":
+      default:
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/[0.05] text-[#A1AEC4] border border-white/10 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#A1AEC4]" />
+            <span>Idle</span>
           </span>
         );
     }
@@ -123,39 +165,35 @@ export function PipelineCard({ agents }: PipelineCardProps) {
               LangGraph Multi-Agent Pipeline
             </h3>
             <p className="text-xs text-[#A1AEC4]">
-              Parallel execution & state machine orchestration
+              Parallel execution &amp; state machine orchestration
             </p>
           </div>
         </div>
 
-        {/* Operational Status Badge */}
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0E2E28] border border-[#10B981]/30 text-[#34D399] text-xs font-medium self-start sm:self-auto">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34D399] opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#34D399]" />
-          </span>
-          <span>All Systems Operational</span>
-        </div>
+        {renderOverallBadge()}
       </div>
 
       {/* 3 Agent Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {pipelineAgents.map((agent) => {
-          const effectiveStatus = (agent.status || agent.defaultStatus) as string;
-          const isRunning = effectiveStatus === "running";
-          const isProcessing = effectiveStatus === "processing" || effectiveStatus === "transcribing" || effectiveStatus === "waiting";
-          const progressPercent = isRunning ? 80 : isProcessing ? 65 : 100;
+          const effectiveStatus = (agent.status || "idle") as string;
+          const hasProgress = typeof agent.progress === "number";
+          const progressPercent = hasProgress
+            ? Math.max(0, Math.min(100, agent.progress as number))
+            : effectiveStatus === "completed"
+            ? 100
+            : 0;
 
           return (
             <Link
               key={agent.id}
               href="/review"
-              className="bg-[#151D32] hover:bg-[#1C2542] border border-white/[0.08] hover:border-[#8B5CF6]/40 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4 transition-all duration-200 shadow-md group cursor-pointer"
+              className="bg-[#151D32] hover:bg-[#1C2542] border border-white/[0.08] hover:border-[#8B5CF6]/40 rounded-2xl p-5 flex flex-col justify-between space-y-4 transition-all duration-200 shadow-md group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
             >
-              {/* Agent Top: Icon + Name + Badge without awkward truncation */}
+              {/* Agent Top */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#201A45] border border-[#6D28D9]/40 text-[#A78BFA] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-[#201A45] border border-[#6D28D9]/40 text-[#A78BFA] flex items-center justify-center shrink-0">
                     {agent.icon}
                   </div>
                   <h4 className="text-xs sm:text-sm font-bold text-[#F1F5F9] group-hover:text-[#A78BFA] transition-colors leading-snug">
@@ -168,23 +206,28 @@ export function PipelineCard({ agents }: PipelineCardProps) {
                 </div>
               </div>
 
-              {/* Agent Description */}
+              {/* Agent Description / Latest Task */}
               <p className="text-xs text-[#A1AEC4] line-clamp-2 leading-relaxed">
-                {agent.currentTask || agent.description || agent.defaultDesc}
+                {agent.currentTask || agent.description}
               </p>
 
-              {/* Progress Bar & Latency */}
-              <div className="space-y-1.5 pt-1">
-                <div className="w-full h-1.5 bg-[#0B1020] rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full bg-gradient-to-r ${agent.progressClass} transition-all duration-500`}
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-end">
-                  <span className="text-[11px] font-mono text-[#A1AEC4]">
-                    {agent.latency || agent.defaultLatency}
-                  </span>
+              {/* Progress Bar (when backend reports progress) & Real Metadata */}
+              <div className="space-y-2 pt-1">
+                {hasProgress && (
+                  <div className="w-full h-1.5 bg-[#0B1020] rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        effectiveStatus === "failed"
+                          ? "bg-[#FB7185]"
+                          : `bg-gradient-to-r ${agent.progressClass}`
+                      }`}
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-[11px] font-mono text-[#A1AEC4]">
+                  <span>{agent.lastActive || "—"}</span>
+                  <span>{agent.latency || "—"}</span>
                 </div>
               </div>
             </Link>

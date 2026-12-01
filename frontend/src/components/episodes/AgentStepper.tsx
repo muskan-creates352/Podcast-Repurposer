@@ -62,9 +62,13 @@ const STEPS: StepInfo[] = [
 ];
 
 export function AgentStepper({ status, progress }: AgentStepperProps) {
-  const getStepState = (stepIndex: number): "completed" | "running" | "waiting" => {
+  const getStepState = (stepIndex: number): "completed" | "running" | "waiting" | "failed" => {
     if (status === "ready_for_review" || status === "published") {
       return "completed";
+    }
+
+    if (status === "failed") {
+      return "failed";
     }
 
     if (status === "uploaded") {
@@ -163,6 +167,11 @@ export function AgentStepper({ status, progress }: AgentStepperProps) {
                     <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">
                       <Clock className="w-3 h-3" />
                       Queued
+                    </span>
+                  )}
+                  {state === "failed" && (
+                    <span className="inline-flex items-center gap-1 text-[10px] text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-full">
+                      Failed
                     </span>
                   )}
                 </div>

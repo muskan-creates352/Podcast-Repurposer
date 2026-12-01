@@ -12,7 +12,8 @@ import {
   PodcastInsights,
   ClipExportRequest,
   ClipExportResponse,
-  SocialVideoAnalysis
+  SocialVideoAnalysis,
+  ActivityItem
 } from "@/types";
 import { 
   MOCK_STATS, 
@@ -100,6 +101,7 @@ export async function fetchStats(): Promise<Stats> {
   try {
     const res = await fetch(`${BASE_URL}/dashboard/stats`, {
       headers: { ...getAuthHeader() },
+      cache: "no-store",
     });
     if (res.ok) {
       return await res.json();
@@ -110,6 +112,26 @@ export async function fetchStats(): Promise<Stats> {
   return MOCK_STATS;
 }
 
+/**
+ * Recent Activity Timeline — real events only. Unlike fetchStats, this does NOT
+ * fall back to mock data: failures are thrown so the UI can show an error state.
+ */
+export async function fetchRecentActivities(): Promise<ActivityItem[]> {
+  const res = await fetch(`${BASE_URL}/dashboard/stats`, {
+    headers: { ...getAuthHeader() },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load activity (${res.status})`);
+  }
+  const data: Stats = await res.json();
+  const items = Array.isArray(data.recent_activities) ? data.recent_activities : [];
+  const seen = new Set<string>();
+  return items
+    .filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true)))
+    .sort((a, b) => Date.parse(b.timestamp || b.time) - Date.parse(a.timestamp || a.time));
+}
+
 export async function fetchWeeklyStats(): Promise<WeeklyProcessingStat[]> {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 200));
@@ -117,12 +139,13 @@ export async function fetchWeeklyStats(): Promise<WeeklyProcessingStat[]> {
   }
 
   try {
-    const res = await fetch(`${BASE_URL}/analytics/weekly`, {
+    const res = await fetch(`${BASE_URL}/dashboard/weekly`, {
       headers: { ...getAuthHeader() },
+      cache: "no-store",
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data)) return data;
     }
   } catch (err) {
     console.warn("[API] fetchWeeklyStats fallback to default data:", err);
@@ -137,17 +160,18 @@ export async function fetchAgentStatuses(): Promise<AgentStatus[]> {
   }
 
   try {
-    const res = await fetch(`${BASE_URL}/agents/status`, {
+    const res = await fetch(`${BASE_URL}/dashboard/agents/status`, {
       headers: { ...getAuthHeader() },
+      cache: "no-store",
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data)) return data;
     }
   } catch (err) {
     console.warn("[API] fetchAgentStatuses fallback to default data:", err);
   }
-  return MOCK_AGENTS;
+  return [];
 }
 
 // -------------------------------------------------------------
@@ -162,15 +186,16 @@ export async function fetchEpisodes(): Promise<Episode[]> {
   try {
     const res = await fetch(`${BASE_URL}/episodes`, {
       headers: { ...getAuthHeader() },
+      cache: "no-store",
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data)) return data;
     }
   } catch (err) {
     console.warn("[API] fetchEpisodes fallback to default data:", err);
   }
-  return [...MOCK_EPISODES];
+  return [];
 }
 
 /**
@@ -289,49 +314,72 @@ export async function fetchTranscript(episodeId: string): Promise<Transcript | n
 // -------------------------------------------------------------
 // Clips & Content API
 // -------------------------------------------------------------
+function mapClipRecord(c: Record<string, unknown>): Clip {
+  const fmtSec = (v: unknown) => {
+    if (typeof v === "string" && v.includes(":")) return v;
+    const n = Number(v || 0);
+    const m = Math.floor(n / 60);
+    const s = Math.floor(n % 60);
+    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  };
+  return {
+    id: String(c.id),
+    episode_id: String(c.episode_id),
+    episode_title: typeof c.episode_title === "string" ? c.episode_title : null,
+    start_time: fmtSec(c.start_time),
+    end_time: fmtSec(c.end_time),
+    start_seconds: typeof c.start_seconds === "number" ? c.start_seconds : undefined,
+    end_seconds: typeof c.end_seconds === "number" ? c.end_seconds : undefined,
+    text: String(c.text || ""),
+    title: String(c.title || String(c.text || "").slice(0, 56) || `Clip #${c.id}`),
+    quote: String(c.quote || c.text || ""),
+    reason: String(c.reason || ""),
+    viral_score: typeof c.viral_score === "number" ? c.viral_score : null,
+    status: (c.status as Clip["status"]) || "pending",
+    created_at: typeof c.created_at === "string" ? c.created_at : null,
+    export_url: typeof c.export_url === "string" ? c.export_url : null,
+    media_url: typeof c.media_url === "string" ? c.media_url : null,
+  };
+}
+
+/**
+ * Strict Dashboard Highlight Clips fetcher — returns actual DB clips (may be [])
+ * and throws on backend failure so loading, empty, and error+retry states work.
+ */
+export async function fetchDashboardClips(): Promise<Clip[]> {
+  const res = await fetch(`${BASE_URL}/clips`, {
+    headers: { ...getAuthHeader() },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load clips (${res.status})`);
+  }
+  const data = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data.map((c: Record<string, unknown>) => mapClipRecord(c));
+}
+
 export async function fetchClips(episodeId?: string): Promise<Clip[]> {
   try {
     const cleanEpId = episodeId ? String(episodeId).replace("ep_", "") : undefined;
     const url = cleanEpId 
       ? `${BASE_URL}/episodes/${cleanEpId}/clips` 
       : `${BASE_URL}/clips`;
-    const res = await fetch(url, { headers: { ...getAuthHeader() } });
+    const res = await fetch(url, { headers: { ...getAuthHeader() }, cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        return data.map((c: Record<string, unknown>, idx: number) => {
-          const fmtSec = (v: unknown) => {
-            if (typeof v === "string" && v.includes(":")) return v;
-            const n = Number(v || 0);
-            const m = Math.floor(n / 60);
-            const s = Math.floor(n % 60);
-            return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-          };
-          return {
-            id: String(c.id),
-            episode_id: String(c.episode_id),
-            start_time: fmtSec(c.start_time),
-            end_time: fmtSec(c.end_time),
-            text: String(c.text || "Highlighted Podcast Moment"),
-            title: String(c.title || String(c.text || "Viral Highlight").slice(0, 56)),
-            quote: String(c.quote || c.text || ""),
-            reason: String(c.reason || "High retention insight grounded in audio transcript."),
-            viral_score: typeof c.viral_score === "number" ? c.viral_score : 94 - (idx % 6),
-            status: (c.status as Clip["status"]) || "pending",
-          };
-        });
+      if (Array.isArray(data)) {
+        return data.map((c: Record<string, unknown>) => mapClipRecord(c));
       }
     }
   } catch {
-    // fallback gracefully
+    // fallback gracefully below when offline
   }
 
   if (episodeId) {
-    const clips = MOCK_CLIPS.filter((c) => c.episode_id === episodeId);
-    if (clips.length > 0) return clips;
-    return MOCK_CLIPS.map((c) => ({ ...c, episode_id: episodeId }));
+    return [];
   }
-  return MOCK_CLIPS;
+  return [];
 }
 
 export async function fetchGeneratedContent(episodeId: string): Promise<GeneratedContent[]> {
