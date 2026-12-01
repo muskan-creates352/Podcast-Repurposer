@@ -103,7 +103,7 @@ export function Topbar() {
     <header className="h-16 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-[#0c0c0e]/90 backdrop-blur-xl px-6 flex items-center justify-between sticky top-0 z-20">
       {/* Global Quick Search - Hidden on /search to avoid duplicate search inputs */}
       {pathname !== "/search" ? (
-        <form onSubmit={handleGlobalSearch} className="flex items-center gap-2 w-72 sm:w-96">
+        <form onSubmit={handleGlobalSearch} className="flex items-center gap-2 flex-1 max-w-xs sm:max-w-sm md:w-96 mr-2">
           <div className="relative w-full">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
             <input
