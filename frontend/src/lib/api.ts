@@ -289,6 +289,17 @@ export async function triggerEpisodeProcessing(episodeId: string | number): Prom
   }
 }
 
+export async function deleteEpisode(episodeId: string | number): Promise<void> {
+  const cleanId = String(episodeId).replace("ep_", "");
+  const res = await fetch(`${BASE_URL}/episodes/${cleanId}`, {
+    method: "DELETE",
+    headers: { ...getAuthHeader() },
+  });
+  if (!res.ok) {
+    throw new Error("Failed to delete episode");
+  }
+}
+
 // -------------------------------------------------------------
 // Transcript API (Phase 4)
 // -------------------------------------------------------------
@@ -394,15 +405,16 @@ export async function fetchGeneratedContent(episodeId: string): Promise<Generate
     const cleanId = String(episodeId).replace("ep_", "");
     const res = await fetch(`${BASE_URL}/episodes/${cleanId}/content`, {
       headers: { ...getAuthHeader() },
+      cache: "no-store",
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data)) return data;
     }
   } catch {
-    // fallback below
+    // return empty gracefully when offline
   }
-  return MOCK_GENERATED_CONTENT.map((g) => ({ ...g, episode_id: episodeId }));
+  return [];
 }
 
 export async function updateClipStatus(clipId: string, status: Clip["status"], text?: string): Promise<Clip> {

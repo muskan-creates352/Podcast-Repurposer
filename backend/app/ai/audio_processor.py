@@ -14,6 +14,36 @@ def is_ffmpeg_available() -> bool:
     return shutil.which("ffmpeg") is not None
 
 
+def get_media_duration(file_path: str) -> float:
+    """
+    Returns media duration in seconds using ffprobe when available.
+    Returns 0.0 safely if file is missing or ffprobe fails.
+    """
+    if not file_path or not os.path.exists(file_path):
+        return 0.0
+
+    ffprobe_bin = shutil.which("ffprobe")
+    if not ffprobe_bin:
+        return 0.0
+
+    try:
+        cmd = [
+            ffprobe_bin,
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            file_path,
+        ]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15)
+        if res.returncode == 0 and res.stdout.strip():
+            val = float(res.stdout.strip())
+            if val > 0:
+                return round(val, 2)
+    except Exception as e:
+        logger.warning(f"ffprobe duration detection failed for {file_path}: {e}")
+    return 0.0
+
+
 def format_timestamp(seconds: float) -> str:
     """Converts seconds into MM:SS format for citations."""
     mins = int(seconds // 60)
@@ -21,7 +51,7 @@ def format_timestamp(seconds: float) -> str:
     return f"{mins:02d}:{secs:02d}"
 
 
-def extract_audio_if_needed(file_path: str, output_dir: str = "uploads") -> str:
+def extract_audio_if_needed(file_path: str, output_dir: str = "") -> str:
     """
     If the file is a video format, extracts the audio track using ffmpeg.
     If ffmpeg is not available or file is already audio, returns original path.
@@ -39,8 +69,10 @@ def extract_audio_if_needed(file_path: str, output_dir: str = "uploads") -> str:
         logger.warning("ffmpeg not detected on system; skipping audio track extraction.")
         return file_path
 
+    target_dir = output_dir or os.path.dirname(file_path) or "uploads"
+    os.makedirs(target_dir, exist_ok=True)
     base_name = os.path.splitext(os.path.basename(file_path))[0]
-    extracted_audio_path = os.path.join(output_dir, f"{base_name}_extracted.mp3")
+    extracted_audio_path = os.path.join(target_dir, f"{base_name}_extracted.mp3")
 
     try:
         cmd = [

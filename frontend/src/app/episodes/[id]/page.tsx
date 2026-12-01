@@ -2,15 +2,16 @@
 
 import React, { useState, useMemo, useEffect, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
   BACKEND_ORIGIN,
-  fetchEpisode, 
-  fetchTranscript, 
-  fetchClips, 
+  fetchEpisode,
+  fetchTranscript,
+  fetchClips,
   fetchGeneratedContent,
   fetchConversationalOverview,
-  fetchPodcastBrief
+  triggerEpisodeProcessing,
+  deleteEpisode,
 } from "@/lib/api";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AgentStepper } from "@/components/episodes/AgentStepper";
@@ -19,25 +20,27 @@ import { TranscriptViewer } from "@/components/episodes/TranscriptViewer";
 import { ClipCard } from "@/components/episodes/ClipCard";
 import { ContentTab } from "@/components/episodes/ContentTab";
 import { EpisodeOverviewSection } from "@/components/episodes/EpisodeOverviewSection";
-import { PodcastBriefSection } from "@/components/episodes/PodcastBriefSection";
-import { AudienceModeSection } from "@/components/episodes/AudienceModeSection";
-import { VocabularySection } from "@/components/episodes/VocabularySection";
 import { SmartTimelineSection } from "@/components/episodes/SmartTimelineSection";
-import { parseTimestampToSeconds, formatDate, formatDurationDisplay } from "@/lib/utils";
-import { 
-  Radio, 
-  Clock, 
-  Calendar, 
-  Scissors, 
-  Sparkles, 
-  ArrowLeft, 
-  RefreshCw, 
+import {
+  parseTimestampToSeconds,
+  formatDate,
+  formatDurationDisplay,
+} from "@/lib/utils";
+import { useToast } from "@/context/ToastContext";
+import {
+  Radio,
+  Clock,
+  Calendar,
+  Scissors,
+  Sparkles,
+  ArrowLeft,
+  RefreshCw,
   CheckCircle2,
   Headphones,
-  FileText,
-  Users,
-  BookMarked,
-  GitCommit
+  GitCommit,
+  Play,
+  Trash2,
+  CheckSquare,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -45,12 +48,16 @@ function EpisodeDetailContent() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const id = (params?.id as string) || "1";
 
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [activeStudioTab, setActiveStudioTab] = useState<
-    "overview" | "brief" | "audience" | "vocabulary" | "timeline" | "clips" | "content"
+    "overview" | "clips" | "content" | "timeline"
   >("overview");
+  const [isTriggering, setIsTriggering] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     const seekParam = searchParams.get("seek");
@@ -62,23 +69,44 @@ function EpisodeDetailContent() {
     }
   }, [searchParams]);
 
-  // Real-time polling every 3000ms until status is ready_for_review or published
-  const { 
-    data: episode, 
+  // Poll only while actively transcribing or processing
+  const {
+    data: episode,
     isLoading: isEpisodeLoading,
-    isRefetching: isEpisodePolling,
-    refetch 
+    refetch,
   } = useQuery({
     queryKey: ["episode", id],
     queryFn: () => fetchEpisode(id),
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      if (status === "ready_for_review" || status === "published") {
-        return false; // Stop polling once ready
+      if (status === "transcribing" || status === "processing") {
+        return 3000;
       }
-      return 3000; // Poll every 3 seconds
+      return false;
     },
   });
+
+  const isActiveProcessing =
+    episode?.status === "transcribing" || episode?.status === "processing";
+  const isFullyProcessed =
+    episode?.status === "ready_for_review" || episode?.status === "published";
+  const isUnprocessed =
+    episode?.status === "uploaded" || episode?.status === "failed";
+
+  // Refresh dependent episode outputs whenever processing finishes
+  useEffect(() => {
+    if (!episode?.status) return;
+    if (isFullyProcessed) {
+      queryClient.invalidateQueries({ queryKey: ["transcript", id] });
+      queryClient.invalidateQueries({ queryKey: ["clips", id] });
+      queryClient.invalidateQueries({ queryKey: ["content", id] });
+      queryClient.invalidateQueries({ queryKey: ["conversationalOverview", id] });
+      queryClient.invalidateQueries({ queryKey: ["smartTimeline", id] });
+      queryClient.invalidateQueries({ queryKey: ["episodes"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_clips"] });
+    }
+  }, [episode?.status, isFullyProcessed, id, queryClient]);
 
   const { data: transcript } = useQuery({
     queryKey: ["transcript", id],
@@ -98,31 +126,68 @@ function EpisodeDetailContent() {
     enabled: !!episode,
   });
 
-  const { data: overview } = useQuery({
+  const { data: overview, isLoading: isOverviewLoading } = useQuery({
     queryKey: ["conversationalOverview", id],
     queryFn: () => fetchConversationalOverview(id),
     enabled: !!episode,
   });
 
-  const { data: brief } = useQuery({
-    queryKey: ["podcastBrief", id],
-    queryFn: () => fetchPodcastBrief(id),
-    enabled: !!episode,
-  });
-
   const durationInSeconds = useMemo(() => {
-    if (!episode?.duration) return 142;
+    const rawNum = Number(episode?.duration || 0);
+    if (transcript?.segments && transcript.segments.length > 0) {
+      const lastEnd = transcript.segments[transcript.segments.length - 1].end;
+      if (typeof lastEnd === "number" && lastEnd > 1 && (!episode?.duration || (!isNaN(rawNum) && rawNum <= 0))) {
+        return lastEnd;
+      }
+    }
+    if (!episode?.duration) return 60;
     const raw = episode.duration as unknown;
-    if (typeof raw === "number") return raw > 0 ? raw : 142;
+    if (typeof raw === "number") return raw > 0 ? raw : 60;
     const asNum = parseFloat(String(raw));
     if (!String(raw).includes(":") && !isNaN(asNum)) {
-      return asNum > 0 ? asNum : 142;
+      return asNum > 0 ? asNum : 60;
     }
-    return parseTimestampToSeconds(String(raw)) || 142;
-  }, [episode?.duration]);
+    return parseTimestampToSeconds(String(raw)) || 60;
+  }, [episode?.duration, transcript?.segments]);
 
   const handleSeek = (timeInSeconds: number) => {
     setCurrentTime(timeInSeconds);
+  };
+
+  const handleStartProcessing = async () => {
+    if (!episode || isTriggering) return;
+    setIsTriggering(true);
+    try {
+      await triggerEpisodeProcessing(episode.id);
+      showToast("AI processing started! Updating progress...", "success");
+      await refetch();
+      queryClient.invalidateQueries({ queryKey: ["episodes"] });
+    } catch {
+      showToast("Could not start processing. Please check the backend server.", "error");
+    } finally {
+      setIsTriggering(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!episode || isDeleting) return;
+    const confirmed = window.confirm(
+      `Delete "${episode.title}"? This will remove the episode, clips, and generated content.`
+    );
+    if (!confirmed) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteEpisode(episode.id);
+      queryClient.invalidateQueries({ queryKey: ["episodes"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard_clips"] });
+      showToast("Episode deleted.", "success");
+      router.push("/episodes");
+    } catch {
+      showToast("Failed to delete episode.", "error");
+      setIsDeleting(false);
+    }
   };
 
   if (isEpisodeLoading) {
@@ -130,7 +195,7 @@ function EpisodeDetailContent() {
       <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
         <RefreshCw className="w-8 h-8 text-brand-500 animate-spin" />
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Loading episode workspace & multi-agent telemetry...
+          Loading episode...
         </p>
       </div>
     );
@@ -156,253 +221,294 @@ function EpisodeDetailContent() {
     );
   }
 
-  const isFullyProcessed = episode.status === "ready_for_review" || episode.status === "published";
-
   return (
-    <div className="space-y-6 animate-slide-up pb-12">
-      {/* Top Navigation & Breadcrumbs */}
+    <div className="space-y-5 animate-slide-up pb-12">
+      {/* Top Navigation & Status */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-zinc-500">
-          <button
-            onClick={() => router.back()}
-            className="p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 transition-colors"
-            title="Go back"
+          <Link
+            href="/episodes"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <Link href="/episodes" className="hover:text-brand-500 transition-colors">
-            Episodes
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>All Episodes</span>
           </Link>
           <span>/</span>
           <span className="font-mono text-zinc-700 dark:text-zinc-300 truncate max-w-xs">
-            {episode.id}
+            #{episode.id}
           </span>
         </div>
 
-        {/* Polling Indicator */}
         <div className="flex items-center gap-2">
-          {isEpisodePolling && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-brand-600 dark:text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-full animate-pulse">
+          {isActiveProcessing && (
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand-600 dark:text-brand-400 bg-brand-500/10 px-3 py-1 rounded-full">
               <RefreshCw className="w-3 h-3 animate-spin" />
-              <span>Syncing live agent state (3s)...</span>
+              <span>Processing live...</span>
             </span>
           )}
           {isFullyProcessed && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Pipeline Complete • Ready for Review</span>
+              <span>Ready to Review</span>
             </span>
           )}
         </div>
       </div>
 
-      {/* Episode Header Summary Card */}
-      <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 shadow-sm space-y-3">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1 min-w-0">
+      {/* Episode Header Card */}
+      <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2.5">
               <Radio className="w-5 h-5 text-brand-500 shrink-0" />
               <h1 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100 truncate">
                 {episode.title}
               </h1>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400 pt-0.5">
-              <span className="flex items-center gap-1 font-mono">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="flex items-center gap-1.5 font-mono">
                 <Clock className="w-3.5 h-3.5 text-zinc-400" />
-                Duration: {formatDurationDisplay(episode.duration)}
+                Duration: {formatDurationDisplay(durationInSeconds)}
               </span>
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-zinc-400" />
                 Uploaded: {formatDate(episode.created_at)}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <StatusBadge status={episode.status} size="md" />
+
             <button
-              onClick={() => refetch()}
-              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-brand-500 hover:bg-zinc-100 dark:hover:bg-zinc-850 transition-colors"
-              title="Refresh status"
+              type="button"
+              onClick={handleStartProcessing}
+              disabled={isTriggering || isActiveProcessing}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-50 ${
+                isUnprocessed
+                  ? "bg-brand-600 hover:bg-brand-500 text-white shadow-glow"
+                  : "border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:border-brand-500"
+              }`}
+              title="Run AI transcription, clips & content generation"
             >
-              <RefreshCw className="w-4 h-4" />
+              {isTriggering || isActiveProcessing ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Processing...</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>{isUnprocessed ? "Start AI Processing" : "Re-run AI"}</span>
+                </>
+              )}
+            </button>
+
+            {isFullyProcessed && (
+              <Link
+                href={`/review?episode=${episode.id}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
+              >
+                <CheckSquare className="w-3.5 h-3.5" />
+                <span>Review</span>
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:text-rose-500 hover:border-rose-500/40 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
+              title="Delete episode"
+            >
+              <Trash2 className="w-4 h-4" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* 4-Agent Live Stepper */}
-      <AgentStepper status={episode.status} progress={episode.progress} />
+      {/* Processing Progress */}
+      <AgentStepper
+        status={episode.status}
+        progress={episode.progress}
+        onStartProcessing={handleStartProcessing}
+        isTriggering={isTriggering}
+      />
 
-      {/* Interactive Audio Player with Time Scrubbing & Sync */}
+      {/* Audio / Video Player */}
       <AudioPlayer
         episodeTitle={episode.title}
         durationInSeconds={durationInSeconds}
         currentTime={currentTime}
         onTimeUpdate={setCurrentTime}
         onSeek={handleSeek}
-        mediaUrl={episode.media_url ? `${BACKEND_ORIGIN}${episode.media_url}` : undefined}
+        mediaUrl={
+          episode.media_url ? `${BACKEND_ORIGIN}${episode.media_url}` : undefined
+        }
       />
 
-      {/* Dual Column Studio Layout: Diarized Transcript vs Repurposed Assets */}
+      {/* Dual Column Studio Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Interactive Diarized Transcript (5 Cols) */}
-        <div className="lg:col-span-5 space-y-4">
+        {/* Left Column: Transcript */}
+        <div className="lg:col-span-5">
           <TranscriptViewer
             segments={transcript?.segments || []}
             currentTime={currentTime}
             onSeek={handleSeek}
+            isUnprocessed={isUnprocessed}
+            onStartProcessing={handleStartProcessing}
           />
         </div>
 
-        {/* Right Column: Repurposed Content Studio (7 Cols) */}
+        {/* Right Column: Clean 4-Tab Workspace */}
         <div className="lg:col-span-7 space-y-4">
-          {/* Main Repurpose & Intelligence Mode Switcher */}
-          <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-1.5 flex flex-wrap items-center gap-1 shadow-sm">
+          <div className="bg-white dark:bg-[#171E35] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto shadow-sm">
             <button
               type="button"
               onClick={() => setActiveStudioTab("overview")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                 activeStudioTab === "overview"
-                  ? "bg-purple-600 text-white shadow-glow"
+                  ? "bg-brand-600 text-white shadow-glow"
                   : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               }`}
             >
               <Headphones className="w-3.5 h-3.5" />
-              <span>Listen Overview</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveStudioTab("brief")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                activeStudioTab === "brief"
-                  ? "bg-purple-600 text-white shadow-glow"
-                  : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Podcast Brief</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveStudioTab("audience")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                activeStudioTab === "audience"
-                  ? "bg-purple-600 text-white shadow-glow"
-                  : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Audience Mode</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveStudioTab("vocabulary")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                activeStudioTab === "vocabulary"
-                  ? "bg-purple-600 text-white shadow-glow"
-                  : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              }`}
-            >
-              <BookMarked className="w-3.5 h-3.5" />
-              <span>Vocabulary</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveStudioTab("timeline")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                activeStudioTab === "timeline"
-                  ? "bg-purple-600 text-white shadow-glow"
-                  : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              }`}
-            >
-              <GitCommit className="w-3.5 h-3.5" />
-              <span>Smart Timeline</span>
+              <span>Summary & Listen</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveStudioTab("clips")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                 activeStudioTab === "clips"
-                  ? "bg-purple-600 text-white shadow-glow"
+                  ? "bg-brand-600 text-white shadow-glow"
                   : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               }`}
             >
               <Scissors className="w-3.5 h-3.5" />
-              <span>Viral Clips ({clips.length})</span>
+              <span>Clips ({clips.length})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveStudioTab("content")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                 activeStudioTab === "content"
-                  ? "bg-purple-600 text-white shadow-glow"
+                  ? "bg-brand-600 text-white shadow-glow"
                   : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Multi-Format ({content.length})</span>
+              <span>Blog & Posts ({content.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveStudioTab("timeline")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                activeStudioTab === "timeline"
+                  ? "bg-brand-600 text-white shadow-glow"
+                  : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              }`}
+            >
+              <GitCommit className="w-3.5 h-3.5" />
+              <span>Chapters</span>
             </button>
           </div>
 
-          {/* Tab 1: Listen to Episode Overview (Phase 6 - High Priority) */}
-          {activeStudioTab === "overview" && overview && (
-            <EpisodeOverviewSection overview={overview} />
+          {activeStudioTab === "overview" && (
+            isOverviewLoading ? (
+              <div className="p-10 text-center text-xs text-zinc-400 bg-white dark:bg-[#171E35] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+                Loading summary...
+              </div>
+            ) : overview ? (
+              <EpisodeOverviewSection overview={overview} />
+            ) : (
+              <div className="p-10 text-center text-xs text-zinc-400 bg-white dark:bg-[#171E35] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+                Summary unavailable.
+              </div>
+            )
           )}
 
-          {/* Tab 2: Podcast Brief (Phase 8) */}
-          {activeStudioTab === "brief" && brief && (
-            <PodcastBriefSection brief={brief} onSeek={handleSeek} />
-          )}
-
-          {/* Tab 3: Audience Mode (Phase 9) */}
-          {activeStudioTab === "audience" && (
-            <AudienceModeSection episodeId={id} />
-          )}
-
-          {/* Tab 4: AI Vocabulary Extractor (Phase 10) */}
-          {activeStudioTab === "vocabulary" && (
-            <VocabularySection episodeId={id} onSeek={handleSeek} />
-          )}
-
-          {/* Tab 5: Smart Timeline (Phase 11) */}
-          {activeStudioTab === "timeline" && (
-            <SmartTimelineSection
-              episodeId={id}
-              currentTime={currentTime}
-              onSeek={handleSeek}
-            />
-          )}
-
-          {/* Tab 6: Clips List with "Why this was picked" justification */}
           {activeStudioTab === "clips" && (
             <div className="space-y-4">
               {clips.length === 0 ? (
-                <div className="p-12 text-center text-xs text-zinc-400 bg-white dark:bg-[#171E35] rounded-2xl border border-zinc-200 dark:border-zinc-800">
-                  Highlight agent is still analyzing transcript segments...
+                <div className="p-10 text-center space-y-3 bg-white dark:bg-[#171E35] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    {isActiveProcessing
+                      ? "Extracting best highlight clips from your episode..."
+                      : "No clips generated yet for this episode."}
+                  </p>
+                  {isUnprocessed && (
+                    <button
+                      type="button"
+                      onClick={handleStartProcessing}
+                      disabled={isTriggering}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-glow"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>Start AI Processing</span>
+                    </button>
+                  )}
                 </div>
               ) : (
-                clips.map((clip) => (
-                  <ClipCard
-                    key={clip.id}
-                    clip={clip}
-                    onSeek={handleSeek}
-                  />
-                ))
+                <>
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                      Click any timestamp to jump audio or approve clips for export.
+                    </span>
+                    <Link
+                      href="/clip-studio"
+                      className="text-xs font-semibold text-brand-500 hover:underline"
+                    >
+                      Open in Clip Studio →
+                    </Link>
+                  </div>
+                  {clips.map((clip) => (
+                    <ClipCard
+                      key={clip.id}
+                      clip={clip}
+                      onSeek={handleSeek}
+                      onStatusChange={() => {
+                        queryClient.invalidateQueries({ queryKey: ["clips", id] });
+                        queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
+                      }}
+                    />
+                  ))}
+                </>
               )}
             </div>
           )}
 
-          {/* Tab 7: Repurposed Content (Blog, Social, Show Notes) */}
           {activeStudioTab === "content" && (
-            <ContentTab
-              contentItems={content}
+            content.length === 0 ? (
+              <div className="p-10 text-center space-y-3 bg-white dark:bg-[#171E35] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  {isActiveProcessing
+                    ? "Writing blog draft, social posts, and show notes..."
+                    : "No blog or social posts generated yet for this episode."}
+                </p>
+                {isUnprocessed && (
+                  <button
+                    type="button"
+                    onClick={handleStartProcessing}
+                    disabled={isTriggering}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-glow"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>Start AI Processing</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <ContentTab contentItems={content} onSeek={handleSeek} />
+            )
+          )}
+
+          {activeStudioTab === "timeline" && (
+            <SmartTimelineSection
+              episodeId={id}
+              currentTime={currentTime}
               onSeek={handleSeek}
             />
           )}
@@ -418,7 +524,9 @@ export default function EpisodeDetailPage() {
       fallback={
         <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
           <RefreshCw className="w-8 h-8 text-brand-500 animate-spin" />
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Loading Episode Studio...</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Loading Episode...
+          </p>
         </div>
       }
     >

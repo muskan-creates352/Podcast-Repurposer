@@ -168,3 +168,18 @@ def test_clips_endpoint_returns_real_data_only(client, db_session):
     assert data[0]["episode_title"] == "Clip Feed Episode"
     assert data[0]["viral_score"] == 91
     assert data[0]["export_url"] is None
+
+
+def test_delete_episode_endpoint(client, db_session):
+    ep = Episode(title="Disposable Episode", status="uploaded", duration=25.0, progress=0)
+    db_session.add(ep)
+    db_session.commit()
+    ep_id = ep.id
+
+    del_res = client.delete(f"/api/episodes/{ep_id}")
+    assert del_res.status_code == 200
+    assert del_res.json()["deleted"] is True
+
+    # Deleting again returns 404
+    del_again = client.delete(f"/api/episodes/{ep_id}")
+    assert del_again.status_code == 404

@@ -10,6 +10,7 @@ from app.models.episode import Episode
 from app.models.transcript import Transcript
 from app.models.audit import AuditLog
 from app.schemas.transcript import TranscriptResponse, TranscriptSegment
+from app.ai.audio_processor import get_media_duration
 
 
 DUMMY_PODCAST_TRANSCRIPTS = {
@@ -87,12 +88,14 @@ def create_episode_from_upload(
         shutil.copyfileobj(file.file, buffer)
         file_size = os.path.getsize(file_path)
 
+    detected_duration = get_media_duration(file_path)
+
     # Contract requires: { id, title, status, duration, created_at, progress }
     # Default status: uploaded, progress: 0
     episode = Episode(
         title=episode_title,
         status="uploaded",
-        duration=0.0,
+        duration=detected_duration,
         progress=0,
         file_path=file_path,
         file_name=clean_filename,
@@ -125,6 +128,32 @@ def get_episodes(db: Session, skip: int = 0, limit: int = 100) -> List[Episode]:
 def get_episode_by_id(db: Session, episode_id: int) -> Optional[Episode]:
     """Retrieves a single episode by its ID."""
     return db.query(Episode).filter(Episode.id == episode_id).first()
+
+
+def delete_episode_by_id(db: Session, episode_id: int) -> bool:
+    """Deletes an episode along with its AuditLog entries and local uploaded file."""
+    episode = get_episode_by_id(db, episode_id)
+    if not episode:
+        return False
+
+    file_path = episode.file_path
+    db.query(AuditLog).filter(
+        AuditLog.resource_type == "episode",
+        AuditLog.resource_id == episode_id,
+    ).delete(synchronize_session=False)
+    db.delete(episode)
+    db.commit()
+
+    try:
+        upload_dir = os.path.abspath(settings.UPLOAD_DIR)
+        if file_path and os.path.exists(file_path):
+            abs_file = os.path.abspath(file_path)
+            if abs_file.startswith(upload_dir):
+                os.remove(abs_file)
+    except Exception:
+        pass
+
+    return True
 
 
 def get_or_create_transcript_for_episode(db: Session, episode_id: int) -> TranscriptResponse:

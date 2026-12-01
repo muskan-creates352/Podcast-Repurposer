@@ -43,21 +43,21 @@ export function formatSeconds(seconds: number): string {
  */
 export function formatDurationDisplay(duration?: string | number | null): string {
   if (duration === undefined || duration === null || duration === "") {
-    return "02:22";
+    return "--:--";
   }
   if (typeof duration === "string") {
     const trimmed = duration.trim();
     if (trimmed.includes(":")) return trimmed;
     const parsed = parseFloat(trimmed);
     if (!isNaN(parsed)) {
-      return parsed > 0 ? formatSeconds(parsed) : "02:22";
+      return parsed > 0 ? formatSeconds(parsed) : "--:--";
     }
     return trimmed;
   }
   if (typeof duration === "number") {
-    return duration > 0 ? formatSeconds(duration) : "02:22";
+    return duration > 0 ? formatSeconds(duration) : "--:--";
   }
-  return "02:22";
+  return "--:--";
 }
 
 /**

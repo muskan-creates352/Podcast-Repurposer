@@ -16,6 +16,7 @@ from app.services.episode_service import (
     get_episodes,
     get_episode_by_id,
     get_or_create_transcript_for_episode,
+    delete_episode_by_id,
 )
 from app.ai.workflow import run_langgraph_pipeline
 
@@ -172,3 +173,29 @@ def trigger_episode_processing(
         "status": "transcribing",
         "progress": 10,
     }
+
+
+@router.delete("/{id}")
+def delete_episode(
+    id: str,
+    db: Session = Depends(get_db),
+):
+    """
+    Delete an episode and its associated transcript, clips, generated content, and logs.
+    """
+    try:
+        clean = str(id).replace("ep_", "").strip()
+        ep_id = int(clean)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid episode ID: {id}",
+        )
+
+    deleted = delete_episode_by_id(db, ep_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Episode {id} not found",
+        )
+    return {"deleted": True, "id": ep_id}

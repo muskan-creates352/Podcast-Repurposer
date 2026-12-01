@@ -164,37 +164,42 @@ async def content_agent_node(state: PipelineState) -> ContentAgentOutput:
 
     def fallback_content() -> ContentAgentOutput:
         title = state.episode_title or "Episode Repurposing"
+        segs = state.transcript_segments or []
+        ts_list = [
+            f"{format_timestamp(float(s.get('start', 0.0)))} - {format_timestamp(float(s.get('end', 15.0)))}"
+            for s in segs[:3]
+        ] or ["00:00 - 00:30"]
+        quote_lines = [str(s.get("text", "")).strip() for s in segs if str(s.get("text", "")).strip()]
+        lead = quote_lines[0] if quote_lines else f"Key highlights and takeaways from {title}."
+        mid = quote_lines[1] if len(quote_lines) > 1 else lead
+        end_line = quote_lines[2] if len(quote_lines) > 2 else mid
+        chapter_lines = "\n".join(
+            f"- [{format_timestamp(float(s.get('start', 0.0)))}] {str(s.get('speaker', 'Speaker'))}: {str(s.get('text', '')).strip()[:100]}"
+            for s in segs[:5]
+        ) or f"- [00:00] Episode discussion on {title}"
+
         return ContentAgentOutput(
             blog_draft=(
-                f"# Complete Guide: {title}\n\n"
-                "### 1. The Power of Automated Repurposing\n"
-                "Traditional podcast workflows leave high-value audio buried in archives. "
-                "By transcribing recordings and extracting timestamped highlights, production teams unlock "
-                "multi-platform distribution without repetitive manual scrubbing.\n\n"
-                "### 2. Why Timestamp Grounding Is Essential\n"
-                "AI generation only earns creator trust when every summary cites its exact audio timestamp. "
-                "Editors can verify claims in one click before pushing to social channels.\n\n"
-                "### Key Takeaways\n"
-                "- Extract 3 high-impact clips per episode.\n"
-                "- Always maintain human-in-the-loop review for quality assurance.\n"
-                "- Distribute across blog, social threads, and show notes simultaneously."
+                f"# {title}: Key Highlights & Summary\n\n"
+                f"### Episode Overview\n{lead}\n\n"
+                f"### Core Insights\n{mid}\n\n"
+                f"### Key Takeaways\n"
+                f"- {lead[:120]}\n"
+                f"- {mid[:120]}\n"
+                f"- {end_line[:120]}"
             ),
-            blog_timestamps=["00:14 - 00:42", "00:42 - 01:18"],
+            blog_timestamps=ts_list[:2],
             social_captions=[
-                "🧵 1/3 Stop wasting 90% of your recorded podcast audio. Here is how automated repurposing changes the game:",
-                "2/3 The magic is in the timestamps. When an AI summary cites the exact second it was spoken, you can verify and publish in seconds.",
-                "3/3 Catch the full breakdown and show notes in our latest episode! #CreatorEconomy #Podcasting #AI",
+                f"1/3 Highlights from \"{title}\": {lead[:140]}",
+                f"2/3 Key insight: {mid[:160]}",
+                f"3/3 Full episode breakdown & timestamps now ready! #{title.replace(' ', '')[:20]} #Podcast",
             ],
-            social_timestamps=["00:14 - 00:42", "00:42 - 01:15", "01:18 - 01:55"],
+            social_timestamps=ts_list,
             show_notes=(
                 f"## Show Notes: {title}\n\n"
-                "**Timestamps & Chapters:**\n"
-                "- [00:00] Episode Welcome & Topic Overview\n"
-                "- [00:14] The Shift to Automated Repurposing Pipelines\n"
-                "- [00:42] The Necessity of Audio Grounding & Exact Citations\n"
-                "- [01:18] Scaling Content Leverage Safely"
+                f"**Timestamps & Chapters:**\n{chapter_lines}"
             ),
-            show_notes_timestamps=["00:00 - 01:55"],
+            show_notes_timestamps=[ts_list[0]],
         )
 
     prompt = build_content_prompt(state.raw_text, segments_summary, state.episode_title)

@@ -32,74 +32,60 @@ def _get_episode_and_transcript(db: Session, episode_id: int):
     return episode, raw_text, segments
 
 
+def _fmt_ts(sec: float) -> str:
+    s = max(0, int(sec or 0))
+    return f"{s // 60:02d}:{s % 60:02d}"
+
+
 def get_conversational_overview(db: Session, episode_id: int) -> ConversationalOverviewResponse:
     """
     Phase 6: Listen to Episode Overview.
-    Generates a natural, conversational narrative of the entire episode.
-    Explains what happened as if a person were telling the listener what took place.
+    Generates a natural, conversational narrative grounded in the actual episode title and transcript.
     """
     episode, raw_text, segments = _get_episode_and_transcript(db, episode_id)
     title = episode.title or "Podcast Episode"
 
-    conversational_script = (
-        f"In this episode, the host dives deep into {title}. "
-        "The conversation opens with a critical challenge many creators face today: spending hours scrubbing through "
-        "audio and getting burnt out by manual repurposing. The speaker explains that relying on naive, single-shot "
-        "AI prompts almost always leads to hallucinated timestamps and generic summaries on long recordings. "
-        "To solve this, they introduce deterministic state machine workflows using LangGraph. "
-        "Instead of one massive prompt, the system breaks the workload into specialized parallel workers: "
-        "one agent runs precise Whisper transcription, another scores retention hooks for viral clips, "
-        "and a third drafts distribution-ready copy for LinkedIn, blogs, and carousels. "
-        "A key argument made during the discussion is that trust requires proof: every AI summary must link directly "
-        "to a second-level audio timestamp so editors can verify quotes in one second. "
-        "The ultimate takeaway from this episode is that creators who build an autonomous, verified repurposing engine "
-        "gain a massive distribution advantage without working extra hours."
-    )
+    if segments:
+        spoken_lines = [str(s.get("text", "")).strip() for s in segments if str(s.get("text", "")).strip()]
+        preview = " ".join(spoken_lines[:4])
+        if len(preview) > 520:
+            preview = preview[:517].rsplit(" ", 1)[0] + "..."
 
-    what_is_about = (
-        f"An in-depth exploration of {title}, comparing brittle monolithic prompt chains with "
-        "deterministic multi-agent state machines for scalable media repurposing."
-    )
+        topics_discussed = [
+            f"{str(s.get('speaker', 'Speaker'))} [{_fmt_ts(s.get('start', 0))}]: {str(s.get('text', '')).strip()[:95]}"
+            for s in segments[:5]
+            if str(s.get("text", "")).strip()
+        ]
+        speaker_explanations = [
+            f"[{_fmt_ts(s.get('start', 0))}] {str(s.get('text', '')).strip()[:120]}"
+            for s in segments[:3]
+            if str(s.get("text", "")).strip()
+        ]
+        conversational_script = (
+            f"Welcome to your overview for '{title}'. "
+            f"Here is what happens in this recording: {preview} "
+            "You can click any timestamp in the transcript or chapters to jump straight to that moment in the audio."
+        )
+        most_useful_takeaway = spoken_lines[1] if len(spoken_lines) > 1 else (spoken_lines[0] if spoken_lines else f"Key takeaways from {title}.")
+        important_arguments = [
+            line[:140] for line in spoken_lines[1:4]
+        ] or [f"Core discussion points from '{title}'."]
+        est_dur = max(25, int(episode.duration or len(spoken_lines) * 20))
+    else:
+        conversational_script = (
+            f"This episode is titled '{title}'. Process the episode to generate a full transcript, "
+            "highlight clips, and multi-format content tailored to the recording."
+        )
+        topics_discussed = [f"Main topic: {title}"]
+        speaker_explanations = ["Process this episode to extract speaker-by-speaker insights."]
+        important_arguments = ["Click 'Start AI Processing' to analyze the audio and extract key points."]
+        most_useful_takeaway = f"Ready to analyze '{title}'."
+        est_dur = max(15, int(episode.duration or 30))
 
-    topics_discussed = [
-        "The Creator Repurposing Bottleneck & Audio Archive Waste",
-        "Why Single-Prompt LLM Chains Hallucinate Timestamps on Long Audio",
-        "Deterministic State Machine Architecture with LangGraph",
-        "Parallel Worker Orchestration (Transcription, Highlights, Content)",
-        "The Necessity of Mandatory Timestamp Audio Citations for Trust",
-    ]
-
-    speaker_explanations = [
-        "The host explained how prompt context drift ruins long-form audio summaries.",
-        "Demonstrated how splitting transcription and scoring into isolated nodes eliminates memory leaks.",
-        "Outlined the 1-click human review studio for verifying high-score clips.",
-    ]
-
-    important_arguments = [
-        "Prompt engineering alone cannot solve multi-step audio pipelines; state graphs provide type safety.",
-        "Human editors should never publish AI-generated quotes without second-level timestamp verification.",
-        "1 recording can sustainably fuel 10+ social distribution assets when structured properly.",
-    ]
-
-    examples_and_stories = [
-        "A creator who spent 6 hours every weekend scrubbing waveforms until automating with parallel workers.",
-        "A benchmark test showing how a 10,000-word transcript failed on a single prompt but scored 99.2% on LangGraph.",
-    ]
-
-    key_insights = [
-        "State isolation guarantees that a transcription failure doesn't silently break clip generation.",
-        "Audience trust skyrockets when social quotes include clickable audio proofs.",
-    ]
-
-    conclusions = (
-        "Building an autonomous media repurposing flywheel turns forgotten audio archives into continuous "
-        "audience growth while keeping human editors firmly in the loop."
-    )
-
-    most_useful_takeaway = (
-        "Replace monolithic prompts with typed multi-agent state graphs, and always anchor generated content "
-        "to verifiable audio timestamps."
-    )
+    what_is_about = f"Audio breakdown and key highlights from '{title}'."
+    examples_and_stories = speaker_explanations[:2]
+    key_insights = topics_discussed[:3]
+    conclusions = f"Explore the extracted clips, blog draft, and social posts generated for '{title}'."
 
     return ConversationalOverviewResponse(
         episode_id=episode.id,
@@ -113,7 +99,7 @@ def get_conversational_overview(db: Session, episode_id: int) -> ConversationalO
         key_insights=key_insights,
         conclusions=conclusions,
         most_useful_takeaway=most_useful_takeaway,
-        estimated_listen_duration_seconds=150,
+        estimated_listen_duration_seconds=est_dur,
     )
 
 
@@ -341,60 +327,44 @@ def get_podcast_vocabulary(db: Session, episode_id: int) -> VocabularyResponse:
 def get_smart_timeline(db: Session, episode_id: int) -> TimelineResponse:
     """
     Phase 11: Smart Podcast Timeline.
-    Identifies visual content segments (Introduction, Story, Insight, Example, Debate, Advice, Conclusion).
+    Builds clickable chapters grounded in the episode's actual transcript segments.
     """
     episode, raw_text, segments = _get_episode_and_transcript(db, episode_id)
+    categories = ["Introduction", "Important Insight", "Story", "Example", "Advice", "Conclusion"]
 
-    timeline_segments = [
-        TimelineSegment(
-            category="Introduction",
-            title="Welcome & The Podcast Repurposing Crisis",
-            timestamp="00:00",
-            start_seconds=0.0,
-            end_seconds=45.0,
-            short_explanation="Hosts frame the core dilemma: hours of recorded audio sitting dead in creator hard drives.",
-        ),
-        TimelineSegment(
-            category="Story",
-            title="The 6-Hour Weekend Editing Nightmare",
-            timestamp="00:45",
-            start_seconds=45.0,
-            end_seconds=90.0,
-            short_explanation="Real-world case study of creator burnout from manual waveform scrubbing.",
-        ),
-        TimelineSegment(
-            category="Important Insight",
-            title="Why Monolithic Prompts Drift on Long Transcripts",
-            timestamp="01:30",
-            start_seconds=90.0,
-            end_seconds=150.0,
-            short_explanation="Technical breakdown of context window drift and token hallucination.",
-        ),
-        TimelineSegment(
-            category="Example",
-            title="Benchmarking 100 Podcast Hours across Parallel Workers",
-            timestamp="02:30",
-            start_seconds=150.0,
-            end_seconds=210.0,
-            short_explanation="Comparing latency and accuracy between single-shot chains and LangGraph state machines.",
-        ),
-        TimelineSegment(
-            category="Advice",
-            title="Mandatory Audio Proof: The 1-Second Verification Rule",
-            timestamp="03:30",
-            start_seconds=210.0,
-            end_seconds=260.0,
-            short_explanation="Never publish an AI quote without a clickable second-level audio timestamp.",
-        ),
-        TimelineSegment(
-            category="Conclusion",
-            title="The Omnichannel Media Flywheel",
-            timestamp="04:20",
-            start_seconds=260.0,
-            end_seconds=300.0,
-            short_explanation="Final synthesis: turning 1 recording into 12 distribution assets automatically.",
-        ),
-    ]
+    timeline_segments: List[TimelineSegment] = []
+    if segments:
+        step = max(1, len(segments) // 6)
+        picked = segments[::step][:6]
+        for idx, seg in enumerate(picked):
+            start_s = float(seg.get("start", 0.0) or 0.0)
+            end_s = float(seg.get("end", start_s + 15.0) or (start_s + 15.0))
+            text_val = str(seg.get("text", "")).strip()
+            speaker_val = str(seg.get("speaker", "Speaker")).strip()
+            cat = "Conclusion" if idx == len(picked) - 1 and idx > 0 else categories[idx % len(categories)]
+            short_title = (text_val[:52].rsplit(" ", 1)[0] + "...") if len(text_val) > 55 else (text_val or f"Part {idx + 1}")
+            timeline_segments.append(
+                TimelineSegment(
+                    category=cat,
+                    title=short_title,
+                    timestamp=_fmt_ts(start_s),
+                    start_seconds=round(start_s, 2),
+                    end_seconds=round(max(end_s, start_s + 1.0), 2),
+                    short_explanation=f"{speaker_val}: {text_val[:160]}" if text_val else f"Segment starting at {_fmt_ts(start_s)}.",
+                )
+            )
+    else:
+        total = float(episode.duration or 60.0)
+        timeline_segments = [
+            TimelineSegment(
+                category="Introduction",
+                title=episode.title or "Episode Start",
+                timestamp="00:00",
+                start_seconds=0.0,
+                end_seconds=round(total, 2),
+                short_explanation="Process this episode to automatically detect topic chapters and key moments.",
+            )
+        ]
 
     return TimelineResponse(
         episode_id=episode.id,
