@@ -92,52 +92,72 @@ export default function DashboardPage() {
     <div className="space-y-8 animate-slide-up pb-16 max-w-7xl mx-auto">
       {/* Dashboard Header / Hero Section */}
       <div className="relative overflow-hidden rounded-3xl px-6 py-5 sm:px-8 sm:py-6 bg-gradient-to-r from-violet-950/60 via-[#171E35] to-[#141419] border border-white/[0.08] shadow-xl">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2 max-w-xl">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2.5 max-w-xl">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-semibold">
               <Sparkles className="w-3.5 h-3.5 text-brand-400" />
               <span>One Podcast. Endless Content.</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
-              AI Podcast &amp; Social Video Intelligence
+            <h1 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[#F1F5F9] leading-snug">
+              Turn Any Podcast or Video Into Viral Content
             </h1>
             <p className="text-xs sm:text-sm text-[#A1AEC4] leading-relaxed">
-              Transform hours of audio, YouTube recordings, Reels, and Shorts into viral clips, SEO articles, and timestamped intelligence.
+              Upload a recording, import a YouTube video, or analyze a Reel/Short — get highlight clips, summaries, and social posts automatically.
             </p>
           </div>
 
-          {/* Quick Action CTAs */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {/* 2x2 User-Friendly Quick Action Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:w-[390px] shrink-0">
             <Link
               href="/upload"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#6D28D9] text-white text-xs font-semibold shadow-sm transition-all"
+              className="group flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#6D28D9] text-white shadow-sm transition-all"
             >
-              <UploadCloud className="w-4 h-4" />
-              <span>Upload Episode</span>
-            </Link>
-
-            <Link
-              href="/clip-studio"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1C2542] hover:bg-[#243054] text-[#F1F5F9] text-xs font-semibold border border-white/10 transition-all"
-            >
-              <Scissors className="w-4 h-4 text-[#A78BFA]" />
-              <span>Clip Studio</span>
+              <div className="p-2 rounded-xl bg-white/15 shrink-0">
+                <UploadCloud className="w-4 h-4 text-white" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold leading-tight truncate">Upload Video / Audio</p>
+                <p className="text-[11px] text-purple-100/80 truncate mt-0.5">MP3, MP4 files</p>
+              </div>
             </Link>
 
             <Link
               href="/youtube"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1C2542] hover:bg-[#243054] text-[#F1F5F9] text-xs font-semibold border border-white/10 transition-all"
+              className="group flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[#151D32] hover:bg-[#1C2542] text-[#F1F5F9] border border-rose-500/25 hover:border-rose-400/50 transition-all"
             >
-              <Video className="w-4 h-4 text-rose-400" />
-              <span>Import YouTube</span>
+              <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400 shrink-0">
+                <Video className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold leading-tight truncate">Import YouTube Video</p>
+                <p className="text-[11px] text-[#A1AEC4] truncate mt-0.5">Paste any link</p>
+              </div>
             </Link>
 
             <Link
               href="/social-video"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1C2542] hover:bg-[#243054] text-[#F1F5F9] text-xs font-semibold border border-white/10 transition-all"
+              className="group flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[#151D32] hover:bg-[#1C2542] text-[#F1F5F9] border border-cyan-500/25 hover:border-cyan-400/50 transition-all"
             >
-              <Film className="w-4 h-4 text-cyan-400" />
-              <span>Analyze Reel</span>
+              <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-400 shrink-0">
+                <Film className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold leading-tight truncate">Analyze Social Video</p>
+                <p className="text-[11px] text-[#A1AEC4] truncate mt-0.5">Reels &amp; Shorts</p>
+              </div>
+            </Link>
+
+            <Link
+              href="/clip-studio"
+              className="group flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-[#151D32] hover:bg-[#1C2542] text-[#F1F5F9] border border-purple-500/25 hover:border-purple-400/50 transition-all"
+            >
+              <div className="p-2 rounded-xl bg-purple-500/15 text-[#A78BFA] shrink-0">
+                <Scissors className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold leading-tight truncate">Open Clip Studio</p>
+                <p className="text-[11px] text-[#A1AEC4] truncate mt-0.5">Edit &amp; export</p>
+              </div>
             </Link>
           </div>
         </div>

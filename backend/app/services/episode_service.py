@@ -66,6 +66,7 @@ def create_episode_from_upload(
     file: UploadFile,
     title: Optional[str] = None,
     user_id: Optional[int] = None,
+    duration: Optional[float] = None,
 ) -> Episode:
     """
     Saves an uploaded audio/video file to the /uploads directory and
@@ -87,12 +88,14 @@ def create_episode_from_upload(
         shutil.copyfileobj(file.file, buffer)
         file_size = os.path.getsize(file_path)
 
+    safe_duration = max(0.0, float(duration)) if duration is not None else 0.0
+
     # Contract requires: { id, title, status, duration, created_at, progress }
     # Default status: uploaded, progress: 0
     episode = Episode(
         title=episode_title,
         status="uploaded",
-        duration=0.0,
+        duration=safe_duration,
         progress=0,
         file_path=file_path,
         file_name=clean_filename,

@@ -237,7 +237,7 @@ export async function fetchEpisode(id: string): Promise<Episode | null> {
 /**
  * Creates/uploads a new episode and triggers the pipeline.
  */
-export async function createEpisode(title: string, file: File): Promise<Episode> {
+export async function createEpisode(title: string, file: File, durationSeconds?: number): Promise<Episode> {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 500));
     const newEp: Episode = {
@@ -255,6 +255,9 @@ export async function createEpisode(title: string, file: File): Promise<Episode>
   const formData = new FormData();
   formData.append("file", file);
   formData.append("title", title);
+  if (typeof durationSeconds === "number" && Number.isFinite(durationSeconds) && durationSeconds > 0) {
+    formData.append("duration", String(Math.round(durationSeconds)));
+  }
 
   const res = await fetch(`${BASE_URL}/episodes`, {
     method: "POST",

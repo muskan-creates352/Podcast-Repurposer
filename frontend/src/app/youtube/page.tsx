@@ -190,6 +190,8 @@ export default function YouTubeImportPage() {
 
   const [url, setUrl] = useState("");
   const [language, setLanguage] = useState<"en" | "hi" | "hinglish">("en");
+  const [clipDuration, setClipDuration] = useState<number>(30);
+  const [customDuration, setCustomDuration] = useState<string>("");
   const [isValidating, setIsValidating] = useState(false);
   const [metadata, setMetadata] = useState<YouTubeMetadata | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -272,10 +274,18 @@ export default function YouTubeImportPage() {
     const stepTimer2 = setTimeout(() => setProcessingStep(3), 2800);
 
     try {
+      const parsedDuration = customDuration ? Number(customDuration) : undefined;
       const res = await fetch(`${API_BASE}/youtube/import`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url.trim(), language }),
+        body: JSON.stringify({
+          url: url.trim(),
+          language,
+          clip_duration: clipDuration,
+          ...(parsedDuration && Number.isFinite(parsedDuration) && parsedDuration > 0
+            ? { duration: parsedDuration }
+            : {}),
+        }),
       });
 
       clearTimeout(stepTimer1);
@@ -504,7 +514,7 @@ export default function YouTubeImportPage() {
                 </div>
 
                 {/* Repurposing Language Selector */}
-                <div className="pt-2 flex items-center gap-3">
+                <div className="pt-2 flex flex-wrap items-center gap-3">
                   <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-1">
                     <Languages className="w-3.5 h-3.5 text-brand-500" />
                     Target Language:
@@ -524,6 +534,70 @@ export default function YouTubeImportPage() {
                         {lang === "en" ? "English" : lang === "hi" ? "हिंदी" : "Hinglish"}
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                {/* Highlight Clip Duration & Optional Episode Duration */}
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-1">
+                      <Scissors className="w-3.5 h-3.5 text-purple-400" />
+                      Clip Duration:
+                    </span>
+                    <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-900 p-1 rounded-xl text-xs">
+                      {[15, 30, 45, 60].map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => setClipDuration(sec)}
+                          className={`px-2.5 py-1 rounded-lg font-mono font-medium transition-colors cursor-pointer ${
+                            clipDuration === sec
+                              ? "bg-purple-600 text-white font-bold shadow-sm"
+                              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                          }`}
+                        >
+                          {sec}s
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5 text-cyan-400" />
+                      Import Duration:
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5 bg-zinc-100 dark:bg-zinc-900 p-1 rounded-xl text-xs">
+                      {[
+                        { label: "Auto", val: "" },
+                        { label: "5m", val: "300" },
+                        { label: "15m", val: "900" },
+                        { label: "30m", val: "1800" },
+                        { label: "60m", val: "3600" },
+                      ].map((opt) => (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          onClick={() => setCustomDuration(opt.val)}
+                          className={`px-2.5 py-1 rounded-lg font-mono font-medium transition-colors cursor-pointer ${
+                            customDuration === opt.val
+                              ? "bg-brand-600 text-white font-bold shadow-sm"
+                              : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={customDuration}
+                      onChange={(e) => setCustomDuration(e.target.value)}
+                      placeholder="Custom (sec)"
+                      className="w-28 px-2.5 py-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    />
                   </div>
                 </div>
 

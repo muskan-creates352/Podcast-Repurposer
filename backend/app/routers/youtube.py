@@ -20,6 +20,8 @@ class YouTubeValidateRequest(BaseModel):
 class YouTubeImportRequest(BaseModel):
     url: str
     language: Optional[str] = "en"
+    clip_duration: Optional[float] = None
+    duration: Optional[float] = None
 
 
 @router.post("/validate")
@@ -56,7 +58,13 @@ def import_youtube_podcast(
     4. Repurposes transcript through Groq Cloud (summaries, topics, takeaways, clips, blog).
     5. Creates a real episode record in the database.
     """
-    result = process_youtube_import(db=db, url=req.url, language=req.language or "en")
+    result = process_youtube_import(
+        db=db,
+        url=req.url,
+        language=req.language or "en",
+        clip_duration=req.clip_duration,
+        duration=req.duration,
+    )
     if not result.get("success"):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
