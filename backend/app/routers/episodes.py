@@ -35,13 +35,14 @@ def _serialize_episode(ep: Episode) -> EpisodeResponse:
 async def upload_episode(
     file: UploadFile = File(..., description="Podcast audio or video recording file"),
     title: Optional[str] = Form(None, description="Optional custom title for the episode"),
+    duration: Optional[float] = Form(None, description="Optional media duration in seconds"),
     db: Session = Depends(get_db),
 ):
     """
     Upload an audio/video file, save to storage directory, and create a new episode
     with initial status 'uploaded' and progress 0.
     """
-    episode = create_episode_from_upload(db=db, file=file, title=title)
+    episode = create_episode_from_upload(db=db, file=file, title=title, duration=duration)
     return _serialize_episode(episode)
 
 

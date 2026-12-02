@@ -74,6 +74,11 @@ def transcription_node(state: PipelineState, db: Session) -> PipelineState:
     state.raw_text = transcript.raw_text or ""
     state.low_confidence = getattr(transcript, "low_confidence", False)
 
+    if (episode.duration or 0.0) <= 0.0 and state.transcript_segments:
+        last_end = max(float(s.get("end", 0.0)) for s in state.transcript_segments)
+        if last_end > 0:
+            episode.duration = round(last_end, 1)
+
     record_activity(
         db,
         action="TRANSCRIPTION_COMPLETED",
@@ -138,7 +143,8 @@ async def highlight_agent_node(state: PipelineState) -> List[Dict[str, Any]]:
         ])
 
     prompt = build_highlight_prompt(state.raw_text, segments_summary)
-    result: HighlightAgentOutput = generate_structured_gemini(
+    result: HighlightAgentOutput = await asyncio.to_thread(
+        generate_structured_gemini,
         prompt=prompt,
         system_instruction=HIGHLIGHT_SYSTEM_PROMPT,
         schema_class=HighlightAgentOutput,
@@ -203,7 +209,8 @@ async def content_agent_node(state: PipelineState) -> ContentAgentOutput:
         )
 
     prompt = build_content_prompt(state.raw_text, segments_summary, state.episode_title)
-    result: ContentAgentOutput = generate_structured_gemini(
+    result: ContentAgentOutput = await asyncio.to_thread(
+        generate_structured_gemini,
         prompt=prompt,
         system_instruction=CONTENT_SYSTEM_PROMPT,
         schema_class=ContentAgentOutput,
@@ -233,7 +240,8 @@ async def explanation_agent_node(clips: List[Dict[str, Any]], transcript_summary
         return ExplanationAgentOutput(explanations=items)
 
     prompt = build_explanation_prompt(json.dumps(clips), transcript_summary)
-    result: ExplanationAgentOutput = generate_structured_gemini(
+    result: ExplanationAgentOutput = await asyncio.to_thread(
+        generate_structured_gemini,
         prompt=prompt,
         system_instruction=EXPLANATION_SYSTEM_PROMPT,
         schema_class=ExplanationAgentOutput,
@@ -340,6 +348,14 @@ def merge_and_save_node(state: PipelineState, db: Session) -> PipelineState:
 # ---------------------------------------------------------------------------
 # LangGraph Workflow Orchestrator
 # ---------------------------------------------------------------------------
+def _run_transcription_in_thread(episode_id: int) -> PipelineState:
+    thread_db = SessionLocal()
+    try:
+        return transcription_node(PipelineState(episode_id=episode_id), thread_db)
+    finally:
+        thread_db.close()
+
+
 async def run_langgraph_pipeline(episode_id: int):
     """
     Orchestrates the entire Repurposer workflow:
@@ -353,10 +369,8 @@ async def run_langgraph_pipeline(episode_id: int):
     logger.info(f"Starting LangGraph Repurposer Workflow for episode {episode_id}...")
     db = SessionLocal()
     try:
-        state = PipelineState(episode_id=episode_id)
-
-        # Step 1: Transcription Node
-        state = transcription_node(state, db)
+        # Step 1: Transcription Node (non-blocking worker thread)
+        state = await asyncio.to_thread(_run_transcription_in_thread, episode_id)
         if state.error:
             logger.error(f"Pipeline stopped: {state.error}")
             ep = db.query(Episode).filter(Episode.id == episode_id).first()

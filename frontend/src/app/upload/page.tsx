@@ -10,11 +10,13 @@ import {
   ArrowRight, 
   X, 
   RefreshCw, 
-  Radio 
+  Radio,
+  Clock,
 } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
 import Link from "next/link";
 import { createEpisode, fetchEpisode } from "@/lib/api";
+import { formatDurationDisplay } from "@/lib/utils";
 import { AgentStepper } from "@/components/episodes/AgentStepper";
 
 export default function UploadPage() {
@@ -24,6 +26,8 @@ export default function UploadPage() {
 
   const [title, setTitle] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [durationSeconds, setDurationSeconds] = useState<string>("");
+  const [isDetectingDuration, setIsDetectingDuration] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeEpisodeId, setActiveEpisodeId] = useState<string | null>(null);
 
@@ -61,15 +65,39 @@ export default function UploadPage() {
     }
   };
 
+  const detectMediaDuration = (file: File) => {
+    setIsDetectingDuration(true);
+    const objectUrl = URL.createObjectURL(file);
+    const media = document.createElement(file.type.startsWith("video/") ? "video" : "audio");
+    media.preload = "metadata";
+    media.onloadedmetadata = () => {
+      if (Number.isFinite(media.duration) && media.duration > 0) {
+        setDurationSeconds(String(Math.round(media.duration)));
+      }
+      URL.revokeObjectURL(objectUrl);
+      setIsDetectingDuration(false);
+    };
+    media.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setIsDetectingDuration(false);
+    };
+    media.src = objectUrl;
+  };
+
+  const attachFile = (file: File, toastMsg: string) => {
+    setSelectedFile(file);
+    if (!title) {
+      const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
+      setTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
+    }
+    detectMediaDuration(file);
+    showToast(toastMsg, "info");
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      setSelectedFile(file);
-      if (!title) {
-        const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
-        setTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
-      }
-      showToast(`Selected: ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`, "info");
+      attachFile(file, `Selected: ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`);
     }
   };
 
@@ -81,18 +109,14 @@ export default function UploadPage() {
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
-      setSelectedFile(file);
-      if (!title) {
-        const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
-        setTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
-      }
-      showToast(`File attached: ${file.name}`, "info");
+      attachFile(file, `File attached: ${file.name}`);
     }
   };
 
   const handleRemoveFile = (e: React.MouseEvent) => {
     e.stopPropagation();
     setSelectedFile(null);
+    setDurationSeconds("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -107,9 +131,14 @@ export default function UploadPage() {
       return;
     }
 
+    const parsedDuration = durationSeconds ? Number(durationSeconds) : undefined;
     setIsSubmitting(true);
     try {
-      const episode = await createEpisode(title, selectedFile);
+      const episode = await createEpisode(
+        title,
+        selectedFile,
+        parsedDuration && Number.isFinite(parsedDuration) && parsedDuration > 0 ? parsedDuration : undefined
+      );
       setActiveEpisodeId(episode.id);
       queryClient.invalidateQueries({ queryKey: ["dashboard_stats"] });
       queryClient.invalidateQueries({ queryKey: ["episodes"] });
@@ -196,6 +225,7 @@ export default function UploadPage() {
                   setActiveEpisodeId(null);
                   setSelectedFile(null);
                   setTitle("");
+                  setDurationSeconds("");
                 }}
                 className="px-3.5 py-2 rounded-xl text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
               >
@@ -285,6 +315,61 @@ export default function UploadPage() {
                   </p>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Episode Duration (Auto-detected + Editable Presets) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-brand-500" />
+                <span>Episode Duration (seconds)</span>
+              </label>
+              <span className="text-[11px] font-mono text-zinc-400">
+                {isDetectingDuration
+                  ? "Detecting from media..."
+                  : Number(durationSeconds) > 0
+                  ? `Formatted: ${formatDurationDisplay(Number(durationSeconds))}`
+                  : "Auto-detected on file select (optional)"}
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={durationSeconds}
+                onChange={(e) => setDurationSeconds(e.target.value)}
+                placeholder="Auto-detected or enter seconds (e.g. 180)"
+                className="sm:w-56 px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { label: "1m", sec: 60 },
+                  { label: "5m", sec: 300 },
+                  { label: "15m", sec: 900 },
+                  { label: "30m", sec: 1800 },
+                  { label: "60m", sec: 3600 },
+                ].map((preset) => {
+                  const active = Number(durationSeconds) === preset.sec;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setDurationSeconds(String(preset.sec))}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                        active
+                          ? "bg-brand-600 text-white"
+                          : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-brand-500/15 hover:text-brand-400"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

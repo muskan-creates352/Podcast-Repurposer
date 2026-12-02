@@ -198,6 +198,8 @@ def process_youtube_import(
     db: Session,
     url: str,
     language: str = "en",
+    clip_duration: Optional[float] = None,
+    duration: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
     Full end-to-end YouTube Import Pipeline:
@@ -231,8 +233,17 @@ def process_youtube_import(
             "alternative": "Use Upload Studio to upload an MP3/MP4 file directly for Groq Whisper transcription.",
         }
 
-    # Calculate real duration from segments if not set
-    if meta["duration_sec"] == 0 and segments:
+    # Apply user-specified duration cap/override if provided; otherwise compute from segments
+    if duration is not None and duration > 0:
+        capped = [s for s in segments if float(s.get("start", 0.0)) < float(duration)]
+        if capped:
+            segments = capped
+            raw_text = " ".join(s.get("text", "") for s in segments).strip() or raw_text
+        meta["duration_sec"] = int(duration)
+        m = meta["duration_sec"] // 60
+        s = meta["duration_sec"] % 60
+        meta["duration_formatted"] = f"{m:02d}:{s:02d}"
+    elif meta["duration_sec"] == 0 and segments:
         last_end = segments[-1]["end"]
         meta["duration_sec"] = int(last_end)
         m = meta["duration_sec"] // 60
@@ -320,13 +331,18 @@ def process_youtube_import(
     )
     db.add(transcript_record)
 
-    # Store 3 Highlight Clips based on actual transcript segments
+    # Store Highlight Clips based on actual transcript segments & requested clip duration
+    target_clip_len = (
+        max(5.0, min(float(clip_duration), 120.0))
+        if clip_duration is not None and clip_duration > 0
+        else 35.0
+    )
     clip_count = min(3, len(segments))
     step = max(1, len(segments) // 4)
     for i in range(clip_count):
         idx = min(len(segments) - 1, (i + 1) * step)
         seg = segments[idx]
-        clip_end = min(seg["start"] + 35.0, segments[-1]["end"])
+        clip_end = min(seg["start"] + target_clip_len, segments[-1]["end"])
         clip_record = Clip(
             episode_id=episode.id,
             start_time=seg["start"],

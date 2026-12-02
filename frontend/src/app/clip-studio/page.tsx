@@ -441,15 +441,32 @@ function ClipStudioContent() {
     stopPlay();
     setClips((prev) =>
       prev.map((c) => {
-        if (c.id === activeClip.id) {
-          const updated = { ...c, [field]: Math.max(0, c[field] + delta) };
-          return updated;
+        if (c.id !== activeClip.id) return c;
+        if (field === "startTime") {
+          const nextStart = Math.max(0, Math.min(c.endTime - 3, c.startTime + delta));
+          return { ...c, startTime: nextStart };
         }
-        return c;
+        const nextEnd = Math.max(c.startTime + 3, c.endTime + delta);
+        return { ...c, endTime: nextEnd };
       })
     );
     setClipCurrentTime(0);
     showToast(`Updated timestamp range`, "info");
+  };
+
+  const handleSetClipDuration = (seconds: number) => {
+    if (!activeClip) return;
+    stopPlay();
+    const safeDur = Math.max(3, seconds);
+    setClips((prev) =>
+      prev.map((c) =>
+        c.id === activeClip.id
+          ? { ...c, endTime: c.startTime + safeDur }
+          : c
+      )
+    );
+    setClipCurrentTime(0);
+    showToast(`Clip duration set to ${safeDur}s`, "success");
   };
 
   // Real FFmpeg Video Export
@@ -1113,14 +1130,33 @@ function ClipStudioContent() {
 
           {/* Interactive Timeline Trimming Controls */}
           <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-purple-400" />
-                <span>Fine-Tune Clip Range (-1s / +1s)</span>
+                <span>Clip Duration &amp; Range (-1s / +1s)</span>
               </span>
-              <span className="text-xs font-mono text-purple-400">
-                Duration: {clipDuration}s
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[15, 30, 45, 60].map((sec) => {
+                  const isCurrent = Math.round(clipDuration) === sec;
+                  return (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => handleSetClipDuration(sec)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                        isCurrent
+                          ? "bg-purple-600 text-white shadow-sm"
+                          : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-purple-600/20 hover:text-purple-400"
+                      }`}
+                    >
+                      {sec}s
+                    </button>
+                  );
+                })}
+                <span className="ml-1 text-xs font-mono text-purple-400 font-semibold">
+                  Duration: {clipDuration}s
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -124,10 +124,19 @@ def test_youtube_import_records_verified_activity(client, db_session):
     ):
         res = client.post(
             "/api/youtube/import",
-            json={"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "language": "en"},
+            json={
+                "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "language": "en",
+                "clip_duration": 15,
+                "duration": 90,
+            },
         )
         assert res.status_code == 200
         ep_id = res.json()["episode_id"]
+
+    ep_clips = client.get(f"/api/episodes/{ep_id}/clips").json()
+    assert len(ep_clips) >= 1
+    assert ep_clips[0]["end_time"] - ep_clips[0]["start_time"] <= 15.0
 
     stats = client.get("/api/dashboard/stats").json()
     ep_acts = [a for a in stats["recent_activities"] if a.get("episode_id") == str(ep_id)]
@@ -183,3 +192,14 @@ def test_delete_episode_endpoint(client, db_session):
     # Deleting again returns 404
     del_again = client.delete(f"/api/episodes/{ep_id}")
     assert del_again.status_code == 404
+
+
+def test_episode_upload_persists_optional_duration(client):
+    fake_audio = io.BytesIO(b"RIFF....WAVEfmt ....data....duration_test")
+    res = client.post(
+        "/api/episodes",
+        files={"file": ("dur_test.mp3", fake_audio, "audio/mpeg")},
+        data={"title": "Duration Upload Episode", "duration": "185"},
+    )
+    assert res.status_code == 201
+    assert res.json()["duration"] == 185.0
